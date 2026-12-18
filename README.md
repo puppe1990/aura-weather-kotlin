@@ -1,72 +1,77 @@
-# Aura Weather Kotlin (Android)
+# Aura Weather — Kotlin Android
 
-Port nativo em Kotlin do [aura-weather](../aura-weather) para Android (testado no Galaxy S9+, Android 10).
-Sem WebView: o dashboard é desenhado direto em `View`/`Canvas` com tema glassmorphic navy, e os dados vêm ao vivo da
-[Open-Meteo](https://open-meteo.com/) (forecast, geocoding e air quality).
+![Aura Weather dashboard](docs/screenshot.png)
 
-## Recursos
+Native Kotlin Android port of [aura-weather](../aura-weather), tested on a Galaxy S9+ (Android 10).
+There is no WebView: the dashboard is drawn directly on `View`/`Canvas` with a navy glassmorphic theme, and live data comes from
+[Open-Meteo](https://open-meteo.com/) (forecast, geocoding and air quality).
 
-- Relógio local com segundos, fuso, data por extenso e mostrador analógico; condição atual com ícone animado e sensação térmica.
-- Previsão hora a hora paginada (6 por página), outlook de 7 dias, métricas (umidade, vento km/h↔mph, chuva, AQI europeu, UV).
-- Radar desenhado com hotspots, varredura animada e camadas Chuva / Vento / Temp.
-- Busca local (6 cidades preset + 105 bairros/distritos de São Paulo, acento-insensível) + geocoding remoto com merge priorizando BR/SP.
-- “Usar minha localização” (permissão de localização + reverse geocoding BigDataCloud).
-- Alternância °C/°F e EN/pt-BR, alertas meteorológicos, personalização (ocultar cartões, fonte Normal/Grande/Maior, reset) — tudo persistido em `SharedPreferences`.
-- Layout responsivo: no retrato os cartões rolam com cabeçalho fixo; no **horizontal** vira o grid de 3 colunas do original (relógio/atual · hora a hora/métricas · 7 dias/radar), com cabeçalho compacto, cartões compactos e o dashboard inteiro encaixado na tela sem rolagem.
-- Refresh live a cada 5 min e ao voltar ao app; fallback offline determinístico (presets ou síntese pelas coordenadas).
+## Features
 
-## TDD / Testes
+- Local clock with seconds, timezone, full date and analog dial; current conditions with weather icon and feels-like temperature.
+- Paginated hourly forecast (6 per page), 7-day outlook, metrics (humidity, wind km/h↔mph, precipitation, European AQI, UV).
+- Animated radar with hotspots and Rain / Wind / Temp layers.
+- Local search (6 preset cities + 105 São Paulo neighborhoods, accent-insensitive) plus remote geocoding merged with priority for Brazil/São Paulo.
+- “Use my location” (location permission + BigDataCloud reverse geocoding).
+- °C/°F and EN/pt-BR toggles, weather alerts, customization (hide cards, Normal/Large/Larger font size, reset), all persisted in `SharedPreferences`.
+- Responsive layout: portrait scrolls cards under a sticky header; **landscape** uses the original 3-column grid
+  (clock/current · hourly/metrics · 7 days/radar) with a compact header and card design that fits the whole dashboard on screen without scrolling.
+- Live refresh every 5 minutes and on app resume; deterministic offline fallback (presets or synthesized from coordinates).
 
-O núcleo (`core/`) é Kotlin/JVM puro e testado com JUnit 4 antes da UI. Os testes portam os casos do aura-weather
-(conversões, fuso/horário, labels pt-BR, WMO → condição, paginação, AQI/UV, busca/bairros, reverse geocode, parse de seleção/layout/
-fonte/tema) e cobrem ainda JSON da Open-Meteo, URLs, merge/dedupe do geocoding, fallback, i18n e estado/toggles.
+## TDD / Tests
+
+The `core/` module is pure Kotlin/JVM tested with JUnit 4 before the UI. Tests port the aura-weather cases (conversions, timezone/clock,
+pt-BR labels, WMO → condition, pagination, AQI/UV, search/neighborhoods, reverse geocoding, selection/layout/font/theme parsing)
+and cover Open-Meteo JSON, URL building, geocoding merge/dedupe, fallback, i18n and state transitions.
 
 ```bash
-./scripts/test.sh        # compila o núcleo + testes e roda JUnit (33 testes)
+npm test                 # compiles core + tests and runs JUnit (33 tests)
 ./scripts/build-apk.sh   # kotlinc + aapt2 + d8 + apksigner → build/aura-weather.apk
-./scripts/ci.sh          # teste + build
+npm run ci               # format:check + lint + test
 ```
 
-Instalação no aparelho:
+## Build and install
 
 ```bash
+./scripts/build-apk.sh
 adb -s <serial> install -r build/aura-weather.apk
 adb -s <serial> shell am start -n com.gestaobem.auraweather/.MainActivity
 ```
 
-Não precisa Android Studio/Gradle: `scripts/ensure-tools.sh` baixa `.tools/android-34.jar` + JUnit + org.json, e o
-build usa `kotlinc`, `aapt2`, `d8` e `apksigner` (disponíveis no Termux; `openjdk-17`/`kotlin`/`aapt2`/`d8`/`apksigner`).
+Android Studio/Gradle are not required: `scripts/ensure-tools.sh` downloads `.tools/android-34.jar`, JUnit, org.json and ktlint,
+and the build uses `kotlinc`, `aapt2`, `d8` and `apksigner` (available in Termux via `openjdk-17`, `kotlin`, `aapt2`, `d8`, `apksigner`).
+The package targets API 29 / minSdk 24 and has no AndroidX dependencies.
 
-## Qualidade, CI e pre-commit
+## Quality, CI and pre-commit
 
-- `npm run format:check` — Prettier (Markdown, JSON, YAML; Kotlin/XML/shell ficam fora via `.prettierignore`).
-- `npm run lint` — ktlint 1.5 (`ktlint-cli-all.jar` baixado em `.tools/`, regras + 2 espaços do `.editorconfig`).
-- `npm test` — compila o núcleo e roda os 33 testes JUnit.
-- `npm run ci` — format:check + lint + test.
-- Pre-commit (Husky): `.husky/pre-commit` roda lint, format:check e tests; `npm install` instala o hook.
-- GitHub Actions (`.github/workflows/ci.yml`): Node 22 + Java 17 + Kotlin 2.5.0, `npm ci` e o mesmo gate em push/PR para `main`.
+- `npm run format:check` — Prettier for Markdown, JSON and YAML (Kotlin/XML/shell are excluded in `.prettierignore`).
+- `npm run lint` — ktlint 1.5 (`ktlint-cli-all.jar` downloaded into `.tools/`, 2-space rules from `.editorconfig`).
+- `npm test` — compiles the core and runs the 33 JUnit tests.
+- Pre-commit (Husky): `.husky/pre-commit` runs lint, format:check and tests; `npm install` installs the hook.
+- GitHub Actions (`.github/workflows/ci.yml`): Node 22 + Java 17 + Kotlin 2.5.0, `npm ci` and the same gate on pushes/PRs to `main`.
 
-## Estrutura
+## Structure
 
 ```
 core/src/main/kotlin/com/gestaobem/aura/
-  Models.kt          # modelos de clima/estado
-  PresetJson.kt      # presets portados do aura-weather (6 cidades + 105 bairros SP)
-  PresetData.kt      # parse dos presets
-  WeatherLogic.kt    # conversões, fuso, labels, WMO, normalize Open-Meteo, paginação
-  Dashboard.kt       # seções, layout, ocultos, escala de fonte
-  Storage.kt         # parse/serialização de seleção, cidades salvas, unidade/idioma
-  GeoApi.kt          # busca local, reverse geocode, merge geocoding, URLs e parse da API
-  I18n.kt            # condições, summaries e textos EN/pt-BR
-  AppState.kt        # estado imutável e transições (toggles, cidade, radar, fonte)
+  Models.kt          # weather/state models
+  PresetJson.kt      # presets ported from aura-weather (6 cities + 105 SP neighborhoods)
+  PresetData.kt      # preset parsing
+  WeatherLogic.kt    # conversions, timezone, labels, WMO, Open-Meteo normalization, pagination
+  Dashboard.kt       # sections, layout, hidden cards, font scale
+  Storage.kt         # selection/saved cities/unit/language parsing and serialization
+  GeoApi.kt          # local search, reverse geocode, geocoding merge, URLs and API parsing
+  I18n.kt            # conditions, summaries and EN/pt-BR strings
+  AppState.kt        # immutable state and transitions (toggles, city, radar, font)
 core/src/test/kotlin/com/gestaobem/aura/
   WeatherLogicTest.kt, DashboardTest.kt, ApiStateTest.kt
 
 app/src/main/kotlin/com/gestaobem/auraweather/
-  MainActivity.kt      # estado, prefs, fetch assíncrono, busca, localização, personalizar
-  AuraWeatherView.kt   # dashboard Canvas + scroll/touch + hit regions
-  WeatherArt.kt        # ícones de clima e radar (Canvas)
-  WeatherRepository.kt # HTTP Open-Meteo/BigDataCloud via HttpURLConnection
-app/src/main/res/...   # ícone e app_name
-scripts/               # ensure-tools, env, test, build-apk, ci
+  MainActivity.kt      # state, prefs, async fetch, search, location, customization
+  AuraWeatherView.kt   # Canvas dashboard + scroll/touch + hit regions (portrait & landscape)
+  WeatherArt.kt        # Canvas weather icons and radar
+  WeatherRepository.kt # Open-Meteo/BigDataCloud HTTP via HttpURLConnection
+app/src/main/res/...   # icon and app name
+scripts/               # ensure-tools, env, lint, test, build-apk, ci
+.github/workflows/     # CI
 ```
