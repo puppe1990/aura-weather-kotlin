@@ -54,24 +54,47 @@ The package targets API 29 / minSdk 24 and has no AndroidX dependencies.
 
 ```
 core/src/main/kotlin/com/gestaobem/aura/
-  Models.kt          # weather/state models
-  PresetJson.kt      # presets ported from aura-weather (6 cities + 105 SP neighborhoods)
-  PresetData.kt      # preset parsing
-  WeatherLogic.kt    # conversions, timezone, labels, WMO, Open-Meteo normalization, pagination
-  Dashboard.kt       # sections, layout, hidden cards, font scale
-  Storage.kt         # selection/saved cities/unit/language parsing and serialization
-  GeoApi.kt          # local search, reverse geocode, geocoding merge, URLs and API parsing
-  I18n.kt            # conditions, summaries and EN/pt-BR strings
-  AppState.kt        # immutable state and transitions (toggles, city, radar, font)
+  Models.kt              # weather/state models
+  PresetJson.kt          # presets ported from aura-weather (6 cities + 105 SP neighborhoods)
+  PresetData.kt          # preset parsing
+  WeatherMath.kt         # temperature/wind conversions, AQI/UV, pagination
+  WeatherTime.kt         # timezone, clock, date/hour labels, preset rebasing
+  WeatherConditions.kt   # WMO code mapping, compass, cloud-cover fallback
+  OpenMeteoNormalizer.kt # payload → CityWeather (hourly, daily, alerts, radar)
+  OpenMeteoJson.kt       # JSON payload parsing and offline fallback
+  WeatherApiUrls.kt      # Open-Meteo / BigDataCloud URL builders and AQI parsing
+  PlaceSearch.kt         # local/neighborhood search, reverse geocode, merge/dedupe
+  WeatherCopy.kt         # condition and summary copy
+  UiStrings.kt           # EN/pt-BR UI strings
+  Dashboard.kt           # sections, layout, hidden cards, font scale
+  Storage.kt             # selection/saved cities/unit/language parsing and serialization
+  AppState.kt            # immutable state and transitions (toggles, city, radar, font)
 core/src/test/kotlin/com/gestaobem/aura/
   WeatherLogicTest.kt, DashboardTest.kt, ApiStateTest.kt
 
 app/src/main/kotlin/com/gestaobem/auraweather/
-  MainActivity.kt      # state, prefs, async fetch, search, location, customization
-  AuraWeatherView.kt   # Canvas dashboard + scroll/touch + hit regions (portrait & landscape)
-  WeatherArt.kt        # Canvas weather icons and radar
-  WeatherRepository.kt # Open-Meteo/BigDataCloud HTTP via HttpURLConnection
-app/src/main/res/...   # icon and app name
-scripts/               # ensure-tools, env, lint, test, build-apk, ci
-.github/workflows/     # CI
+  MainActivity.kt            # lifecycle, state, prefs, actions, refresh loop
+  AuraSearchDialog.kt        # local + remote search dialog
+  AuraSettingsDialog.kt      # card visibility, font scale, reset
+  AuraLocationLookup.kt      # permission, single location fix, reverse geocode
+  AuraAlertsDialog.kt        # weather advisories dialog
+  AuraWeatherView.kt         # state, touch/scroll, frame orchestration
+  AuraAction.kt              # user action model
+  AuraPalette.kt             # colors and layout constants
+  AuraDrawPrimitives.kt      # card/chip/text/nav drawing helpers
+  AuraGlyphs.kt              # search/bell/gear icons
+  AuraBackgroundPainting.kt  # gradient + radial glows
+  AuraHeaderPainting.kt      # brand, action chips, saved city chips
+  AuraPortraitSections.kt    # portrait clock, current, hourly cards
+  AuraPortraitMetricsCard.kt # portrait metrics card + metric icons
+  AuraPortraitOutlookRadar.kt# portrait 7-day outlook and radar cards
+  AuraLandscapeLayout.kt     # 3-column landscape grid and compact cards
+  AuraLandscapeCards.kt      # compact metrics, outlook and radar cards
+  WeatherIcons.kt            # Canvas weather condition icons
+  RadarArt.kt                # Canvas radar layers, grid, hotspots and sweep
+  WeatherRepository.kt       # Open-Meteo/BigDataCloud HTTP via HttpURLConnection
+app/src/main/res/...         # icon and app name
+scripts/                     # ensure-tools, env, lint, test, build-apk, ci
+.github/workflows/           # CI
+AGENTS.md                    # agent-facing rules, commands and caveats
 ```

@@ -6,36 +6,39 @@ import java.util.Locale
 fun parseStoredSelection(raw: String?): CitySearchResult? {
   if (raw.isNullOrEmpty()) return null
   return try {
-    val parsed = JSONObject(raw)
-    val name = parsed.opt("name") as? String
-    val countryCode = parsed.opt("countryCode") as? String
-    val latitude = parsed.opt("latitude") as? Number
-    val longitude = parsed.opt("longitude") as? Number
-    if (name.isNullOrEmpty() || countryCode == null || latitude == null || longitude == null) {
-      return null
-    }
-    val lat = latitude.toDouble()
-    val lon = longitude.toDouble()
-    val rawId = parsed.opt("id") as? String
-    val id =
-      if (!rawId.isNullOrEmpty()) {
-        rawId
-      } else {
-        String.format(Locale.US, "geo-%.4f-%.4f", lat, lon)
-      }
-    CitySearchResult(
-      id = id,
-      name = name,
-      countryCode = countryCode,
-      admin1 = parsed.opt("admin1") as? String,
-      latitude = lat,
-      longitude = lon,
-      timezoneOffsetMinutes = (parsed.opt("timezoneOffsetMinutes") as? Number)?.toInt(),
-      kind = (parsed.opt("kind") as? String)?.takeIf { it == "bairro" || it == "city" },
-    )
+    decodeStoredSelection(JSONObject(raw))
   } catch (_: Exception) {
     null
   }
+}
+
+private fun decodeStoredSelection(parsed: JSONObject): CitySearchResult? {
+  val name = parsed.opt("name") as? String
+  val countryCode = parsed.opt("countryCode") as? String
+  val latitude = parsed.opt("latitude") as? Number
+  val longitude = parsed.opt("longitude") as? Number
+  if (name.isNullOrEmpty() || countryCode == null || latitude == null || longitude == null) return null
+  val lat = latitude.toDouble()
+  val lon = longitude.toDouble()
+  return CitySearchResult(
+    id = storedSelectionId(parsed, lat, lon),
+    name = name,
+    countryCode = countryCode,
+    admin1 = parsed.opt("admin1") as? String,
+    latitude = lat,
+    longitude = lon,
+    timezoneOffsetMinutes = (parsed.opt("timezoneOffsetMinutes") as? Number)?.toInt(),
+    kind = (parsed.opt("kind") as? String)?.takeIf { it == "bairro" || it == "city" },
+  )
+}
+
+private fun storedSelectionId(
+  parsed: JSONObject,
+  lat: Double,
+  lon: Double,
+): String {
+  val rawId = parsed.opt("id") as? String
+  return if (!rawId.isNullOrEmpty()) rawId else String.format(Locale.US, "geo-%.4f-%.4f", lat, lon)
 }
 
 fun parseSavedCities(raw: String?): List<CityWeather> {

@@ -8,9 +8,8 @@ internal fun parsePresetCities(json: String): List<CityWeather> {
   return (0 until array.length()).map { index -> parseCityObject(array.getJSONObject(index)) }
 }
 
-internal fun parseCityObject(raw: JSONObject): CityWeather {
-  val current = raw.getJSONObject("current")
-  return CityWeather(
+internal fun parseCityObject(raw: JSONObject): CityWeather =
+  CityWeather(
     id = raw.getString("id"),
     name = raw.getString("name"),
     countryCode = raw.getString("countryCode"),
@@ -18,27 +17,28 @@ internal fun parseCityObject(raw: JSONObject): CityWeather {
     latitude = raw.getDouble("latitude"),
     longitude = raw.getDouble("longitude"),
     timezoneOffsetMinutes = raw.getInt("timezoneOffsetMinutes"),
-    current =
-      CurrentWeather(
-        tempC = current.getDouble("tempC").toInt(),
-        feelsLikeC = current.getDouble("feelsLikeC").toInt(),
-        condition = WeatherCondition.fromWire(current.getString("condition")),
-        conditionText = current.getString("conditionText"),
-        summaryNote = current.getString("summaryNote"),
-        humidity = current.getDouble("humidity").toInt(),
-        windKmh = current.getDouble("windKmh").toInt(),
-        windDirection = current.getString("windDirection"),
-        precipChance = current.getDouble("precipChance").toInt(),
-        airQuality = current.getDouble("airQuality").toInt(),
-        uvIndex = current.getDouble("uvIndex").toInt(),
-      ),
+    current = parsePresetCurrent(raw.getJSONObject("current")),
     hourly = parseHourly(raw.optJSONArray("hourly") ?: JSONArray()),
     daily = parseDaily(raw.optJSONArray("daily") ?: JSONArray()),
     alerts = parseAlerts(raw.optJSONArray("alerts") ?: JSONArray()),
     radarHotspots = parseHotspots(raw.optJSONArray("radarHotspots") ?: JSONArray()),
     isLiveFetched = raw.optBoolean("isLiveFetched", false),
   )
-}
+
+private fun parsePresetCurrent(current: JSONObject): CurrentWeather =
+  CurrentWeather(
+    tempC = current.getDouble("tempC").toInt(),
+    feelsLikeC = current.getDouble("feelsLikeC").toInt(),
+    condition = WeatherCondition.fromWire(current.getString("condition")),
+    conditionText = current.getString("conditionText"),
+    summaryNote = current.getString("summaryNote"),
+    humidity = current.getDouble("humidity").toInt(),
+    windKmh = current.getDouble("windKmh").toInt(),
+    windDirection = current.getString("windDirection"),
+    precipChance = current.getDouble("precipChance").toInt(),
+    airQuality = current.getDouble("airQuality").toInt(),
+    uvIndex = current.getDouble("uvIndex").toInt(),
+  )
 
 private fun parseHourly(array: JSONArray): List<HourlyPoint> =
   (0 until array.length()).map { index ->

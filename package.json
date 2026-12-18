@@ -2,7 +2,7 @@
   "name": "aura-weather-kotlin",
   "private": true,
   "version": "0.1.0",
-  "description": "Aura Weather nativo em Kotlin para Android com TDD.",
+  "description": "Native Kotlin Android port of Aura Weather with a TDD-tested core.",
   "engines": {
     "node": ">=22"
   },
