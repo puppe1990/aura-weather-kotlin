@@ -92,7 +92,14 @@ object WeatherArt {
     stroke.alpha = 255
   }
 
-  fun drawSun(canvas: Canvas, cx: Float, cy: Float, radius: Float, fill: Paint, stroke: Paint) {
+  fun drawSun(
+    canvas: Canvas,
+    cx: Float,
+    cy: Float,
+    radius: Float,
+    fill: Paint,
+    stroke: Paint,
+  ) {
     fill.style = Paint.Style.FILL
     fill.color = SUN
     canvas.drawCircle(cx, cy, radius, fill)
@@ -114,7 +121,13 @@ object WeatherArt {
     }
   }
 
-  fun drawMoon(canvas: Canvas, cx: Float, cy: Float, radius: Float, fill: Paint) {
+  fun drawMoon(
+    canvas: Canvas,
+    cx: Float,
+    cy: Float,
+    radius: Float,
+    fill: Paint,
+  ) {
     val outer = Path().apply { addCircle(cx, cy, radius, Path.Direction.CW) }
     val bite = Path().apply { addCircle(cx + radius * 0.42f, cy - radius * 0.22f, radius * 0.86f, Path.Direction.CW) }
     val crescent = Path()
@@ -124,7 +137,14 @@ object WeatherArt {
     canvas.drawPath(crescent, fill)
   }
 
-  fun drawCloud(canvas: Canvas, cx: Float, cy: Float, width: Float, fill: Paint, color: Int) {
+  fun drawCloud(
+    canvas: Canvas,
+    cx: Float,
+    cy: Float,
+    width: Float,
+    fill: Paint,
+    color: Int,
+  ) {
     fill.style = Paint.Style.FILL
     fill.color = color
     val base = width * 0.42f
@@ -135,7 +155,14 @@ object WeatherArt {
     canvas.drawCircle(cx + width * 0.28f, cy - base * 0.12f, base * 0.3f, fill)
   }
 
-  private fun drawRain(canvas: Canvas, cx: Float, top: Float, s: Float, drops: Int, stroke: Paint) {
+  private fun drawRain(
+    canvas: Canvas,
+    cx: Float,
+    top: Float,
+    s: Float,
+    drops: Int,
+    stroke: Paint,
+  ) {
     stroke.style = Paint.Style.STROKE
     stroke.strokeWidth = s * 0.035f
     stroke.strokeCap = Paint.Cap.ROUND
@@ -162,15 +189,16 @@ object WeatherArt {
     val radius = (rect.height().coerceAtMost(rect.width()) * 0.05f).coerceAtLeast(12f)
     val clip = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
     canvas.clipPath(clip)
-    val baseShader = LinearGradient(
-      rect.left,
-      rect.top,
-      rect.right,
-      rect.bottom,
-      intArrayOf(0xFF081226.toInt(), 0xFF0D1B36.toInt(), 0xFF12264A.toInt()),
-      null,
-      Shader.TileMode.CLAMP,
-    )
+    val baseShader =
+      LinearGradient(
+        rect.left,
+        rect.top,
+        rect.right,
+        rect.bottom,
+        intArrayOf(0xFF081226.toInt(), 0xFF0D1B36.toInt(), 0xFF12264A.toInt()),
+        null,
+        Shader.TileMode.CLAMP,
+      )
     fill.style = Paint.Style.FILL
     fill.shader = baseShader
     canvas.drawRect(rect, fill)
@@ -192,29 +220,40 @@ object WeatherArt {
     canvas.drawLine(rect.left + rect.width() * 0.16f, rect.top, rect.left + rect.width() * 0.28f, rect.bottom, stroke)
     canvas.drawLine(rect.left + rect.width() * 0.72f, rect.top, rect.left + rect.width() * 0.62f, rect.bottom, stroke)
 
-    val palette = when (layer) {
-      RadarLayer.PRECIPITATION -> intArrayOf(0xFF38BDF8.toInt(), 0xFFF59E0B.toInt(), 0xFFEF4444.toInt())
-      RadarLayer.WIND -> intArrayOf(0xFF5EEAD4.toInt(), 0xFF818CF8.toInt(), 0xFFC084FC.toInt())
-      RadarLayer.TEMPERATURE -> intArrayOf(0xFF60A5FA.toInt(), 0xFF34D399.toInt(), 0xFFFB923C.toInt())
-    }
+    val palette =
+      when (layer) {
+        RadarLayer.PRECIPITATION -> intArrayOf(0xFF38BDF8.toInt(), 0xFFF59E0B.toInt(), 0xFFEF4444.toInt())
+        RadarLayer.WIND -> intArrayOf(0xFF5EEAD4.toInt(), 0xFF818CF8.toInt(), 0xFFC084FC.toInt())
+        RadarLayer.TEMPERATURE -> intArrayOf(0xFF60A5FA.toInt(), 0xFF34D399.toInt(), 0xFFFB923C.toInt())
+      }
     for (hotspot in city.radarHotspots) {
       val hx = rect.left + rect.width() * (hotspot.x / 100f).toFloat()
       val hy = rect.top + rect.height() * (hotspot.y / 100f).toFloat()
       val hr = rect.width() * (hotspot.radius / 100f).toFloat() * 1.9f
       val strong = hotspot.intensity.toFloat()
-      val color = when {
-        strong > 0.75f -> palette[2]
-        strong > 0.45f -> palette[1]
-        else -> palette[0]
-      }
-      val shader = RadialGradient(
-        hx,
-        hy,
-        hr,
-        intArrayOf(Color.argb((230 * strong).toInt().coerceAtLeast(110), Color.red(color), Color.green(color), Color.blue(color)), Color.TRANSPARENT),
-        floatArrayOf(0f, 1f),
-        Shader.TileMode.CLAMP,
-      )
+      val color =
+        when {
+          strong > 0.75f -> palette[2]
+          strong > 0.45f -> palette[1]
+          else -> palette[0]
+        }
+      val shader =
+        RadialGradient(
+          hx,
+          hy,
+          hr,
+          intArrayOf(
+            Color.argb(
+              (230 * strong).toInt().coerceAtLeast(110),
+              Color.red(color),
+              Color.green(color),
+              Color.blue(color),
+            ),
+            Color.TRANSPARENT,
+          ),
+          floatArrayOf(0f, 1f),
+          Shader.TileMode.CLAMP,
+        )
       fill.style = Paint.Style.FILL
       fill.shader = shader
       canvas.drawCircle(hx, hy, hr, fill)

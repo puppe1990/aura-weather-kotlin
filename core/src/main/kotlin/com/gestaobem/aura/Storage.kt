@@ -1,7 +1,7 @@
 package com.gestaobem.aura
 
-import java.util.Locale
 import org.json.JSONObject
+import java.util.Locale
 
 fun parseStoredSelection(raw: String?): CitySearchResult? {
   if (raw.isNullOrEmpty()) return null
@@ -17,11 +17,12 @@ fun parseStoredSelection(raw: String?): CitySearchResult? {
     val lat = latitude.toDouble()
     val lon = longitude.toDouble()
     val rawId = parsed.opt("id") as? String
-    val id = if (!rawId.isNullOrEmpty()) {
-      rawId
-    } else {
-      String.format(Locale.US, "geo-%.4f-%.4f", lat, lon)
-    }
+    val id =
+      if (!rawId.isNullOrEmpty()) {
+        rawId
+      } else {
+        String.format(Locale.US, "geo-%.4f-%.4f", lat, lon)
+      }
     CitySearchResult(
       id = id,
       name = name,
@@ -66,12 +67,13 @@ fun serializeSelection(selection: CitySearchResult): String {
   return obj.toString()
 }
 
-fun cityToSearchResult(city: CityWeather): CitySearchResult = CitySearchResult(
-  id = city.id,
-  name = city.name,
-  countryCode = city.countryCode,
-  admin1 = city.regionLabel,
-  latitude = city.latitude,
-  longitude = city.longitude,
-  timezoneOffsetMinutes = city.timezoneOffsetMinutes,
-)
+fun cityToSearchResult(city: CityWeather): CitySearchResult =
+  CitySearchResult(
+    id = city.id,
+    name = city.name,
+    countryCode = city.countryCode,
+    admin1 = city.regionLabel,
+    latitude = city.latitude,
+    longitude = city.longitude,
+    timezoneOffsetMinutes = city.timezoneOffsetMinutes,
+  )

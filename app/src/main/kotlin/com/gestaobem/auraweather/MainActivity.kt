@@ -48,11 +48,11 @@ import com.gestaobem.aura.parseStoredSelection
 import com.gestaobem.aura.parseUnit
 import com.gestaobem.aura.searchLocalPlaces
 import com.gestaobem.aura.serializeSelection
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.abs
-import org.json.JSONArray
-import org.json.JSONObject
 
 class MainActivity : Activity() {
   private lateinit var prefs: android.content.SharedPreferences
@@ -65,12 +65,13 @@ class MainActivity : Activity() {
   private var lastFetchMs = 0L
   private var activeSearchDialog: AlertDialog? = null
 
-  private val refreshLoop = object : Runnable {
-    override fun run() {
-      refreshCurrent()
-      mainHandler.postDelayed(this, REFRESH_MS)
+  private val refreshLoop =
+    object : Runnable {
+      override fun run() {
+        refreshCurrent()
+        mainHandler.postDelayed(this, REFRESH_MS)
+      }
     }
-  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -79,10 +80,11 @@ class MainActivity : Activity() {
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     prefs = getSharedPreferences("aura_weather", Context.MODE_PRIVATE)
     state = loadInitialState()
-    view = AuraWeatherView(this).apply {
-      state = this@MainActivity.state
-      onAction = { action -> handleAction(action) }
-    }
+    view =
+      AuraWeatherView(this).apply {
+        state = this@MainActivity.state
+        onAction = { action -> handleAction(action) }
+      }
     setContentView(view)
     refreshCurrent()
     mainHandler.postDelayed(refreshLoop, REFRESH_MS)
@@ -104,13 +106,16 @@ class MainActivity : Activity() {
     val storedLanguage = prefs.getString(KEY_LANGUAGE, null)
     val language = if (storedLanguage != null) parseLanguage(storedLanguage) else defaultLanguage
     val storedSelection = parseStoredSelection(prefs.getString(KEY_LAST_CITY, null))
-    val selectedCity = storedSelection?.let { selection ->
-      PRESET_CITIES.firstOrNull {
-        it.id == selection.id ||
-          (it.name.equals(selection.name, ignoreCase = true) &&
-            it.countryCode.equals(selection.countryCode, ignoreCase = true))
-      } ?: fallbackWeather(selection)
-    } ?: PRESET_CITIES.first()
+    val selectedCity =
+      storedSelection?.let { selection ->
+        PRESET_CITIES.firstOrNull {
+          it.id == selection.id ||
+            (
+              it.name.equals(selection.name, ignoreCase = true) &&
+                it.countryCode.equals(selection.countryCode, ignoreCase = true)
+            )
+        } ?: fallbackWeather(selection)
+      } ?: PRESET_CITIES.first()
     val saved = parseSavedCities(prefs.getString(KEY_SAVED, null)).ifEmpty { PRESET_CITIES.take(4) }
     return AuraState(
       unit = parseUnit(prefs.getString(KEY_UNIT, null)),
@@ -160,8 +165,9 @@ class MainActivity : Activity() {
         view.state = state
       }
       is AuraAction.SelectCity -> {
-        val saved = state.savedCities.firstOrNull { it.id == action.cityId }
-          ?: PRESET_CITIES.firstOrNull { it.id == action.cityId }
+        val saved =
+          state.savedCities.firstOrNull { it.id == action.cityId }
+            ?: PRESET_CITIES.firstOrNull { it.id == action.cityId }
         if (saved != null) selectWeatherCity(saved)
       }
     }
@@ -224,79 +230,97 @@ class MainActivity : Activity() {
   private fun showSearchDialog() {
     val ui = UiStrings(state.language)
     val pad = dp(20)
-    val container = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(pad, dp(8), pad, dp(8))
-    }
-    val input = EditText(this).apply {
-      hint = ui.searchPlaceholder
-      setHintTextColor(0xFF64748B.toInt())
-      setTextColor(0xFFF1F5F9.toInt())
-      inputType = InputType.TYPE_CLASS_TEXT
-      setSingleLine(true)
-    }
-    val locationButton = Button(this).apply {
-      text = ui.useMyLocation
-      setOnClickListener { startLocationLookup() }
-    }
+    val container =
+      LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(pad, dp(8), pad, dp(8))
+      }
+    val input =
+      EditText(this).apply {
+        hint = ui.searchPlaceholder
+        setHintTextColor(0xFF64748B.toInt())
+        setTextColor(0xFFF1F5F9.toInt())
+        inputType = InputType.TYPE_CLASS_TEXT
+        setSingleLine(true)
+      }
+    val locationButton =
+      Button(this).apply {
+        text = ui.useMyLocation
+        setOnClickListener { startLocationLookup() }
+      }
     val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val scroll = ScrollView(this).apply {
-      layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(300))
-      addView(results)
-    }
+    val scroll =
+      ScrollView(this).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(300))
+        addView(results)
+      }
     container.addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
     container.addView(locationButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
     container.addView(scroll)
 
     var debounce: Runnable? = null
-    fun renderResults(list: List<CitySearchResult>, query: String, searching: Boolean = false) {
+
+    fun renderResults(
+      list: List<CitySearchResult>,
+      query: String,
+      searching: Boolean = false,
+    ) {
       results.removeAllViews()
-      val header = TextView(this).apply {
-        text = if (query.isBlank()) ui.featuredCities else ui.matchingLocations
-        textSize = 11f
-        setTextColor(0xFF94A3B8.toInt())
-        setPadding(0, dp(10), 0, dp(4))
-      }
+      val header =
+        TextView(this).apply {
+          text = if (query.isBlank()) ui.featuredCities else ui.matchingLocations
+          textSize = 11f
+          setTextColor(0xFF94A3B8.toInt())
+          setPadding(0, dp(10), 0, dp(4))
+        }
       results.addView(header)
       if (searching) {
-        results.addView(TextView(this).apply {
-          text = ui.searching
-          textSize = 13f
-          setTextColor(0xFF64748B.toInt())
-          setPadding(0, dp(6), 0, dp(6))
-        })
+        results.addView(
+          TextView(this).apply {
+            text = ui.searching
+            textSize = 13f
+            setTextColor(0xFF64748B.toInt())
+            setPadding(0, dp(6), 0, dp(6))
+          },
+        )
       }
       if (list.isEmpty() && !searching) {
-        results.addView(TextView(this).apply {
-          text = ui.noMatches(query)
-          textSize = 13f
-          setTextColor(0xFF64748B.toInt())
-          setPadding(0, dp(8), 0, dp(8))
-        })
+        results.addView(
+          TextView(this).apply {
+            text = ui.noMatches(query)
+            textSize = 13f
+            setTextColor(0xFF64748B.toInt())
+            setPadding(0, dp(8), 0, dp(8))
+          },
+        )
       }
       for (item in list.take(7)) {
-        val row = TextView(this).apply {
-          val place = listOfNotNull(item.name, item.admin1, item.countryCode).joinToString(" · ")
-          val suffix = if (item.kind == "bairro") {
-            if (state.language == AppLanguage.PT_BR) " (bairro)" else " (neighborhood)"
-          } else {
-            ""
+        val row =
+          TextView(this).apply {
+            val place = listOfNotNull(item.name, item.admin1, item.countryCode).joinToString(" · ")
+            val suffix =
+              if (item.kind == "bairro") {
+                if (state.language == AppLanguage.PT_BR) " (bairro)" else " (neighborhood)"
+              } else {
+                ""
+              }
+            text = place + suffix
+            textSize = 14f
+            setTextColor(0xFFF1F5F9.toInt())
+            setPadding(dp(4), dp(10), dp(4), dp(10))
+            isClickable = true
+            setOnClickListener { selectSearchResult(item) }
           }
-          text = place + suffix
-          textSize = 14f
-          setTextColor(0xFFF1F5F9.toInt())
-          setPadding(dp(4), dp(10), dp(4), dp(10))
-          isClickable = true
-          setOnClickListener { selectSearchResult(item) }
-        }
         results.addView(row)
       }
     }
 
-    activeSearchDialog = AlertDialog.Builder(this)
-      .setView(container)
-      .setNegativeButton(if (state.language == AppLanguage.PT_BR) "Fechar" else "Cancel", null)
-      .create()
+    activeSearchDialog =
+      AlertDialog
+        .Builder(this)
+        .setView(container)
+        .setNegativeButton(if (state.language == AppLanguage.PT_BR) "Fechar" else "Cancel", null)
+        .create()
     activeSearchDialog?.setOnDismissListener { activeSearchDialog = null }
     activeSearchDialog?.show()
 
@@ -305,95 +329,121 @@ class MainActivity : Activity() {
       renderResults(direct, query)
       debounce?.let { mainHandler.removeCallbacks(it) }
       if (query.trim().length < 2) return
-      val task = Runnable {
-        executor.execute {
-          val remote = repository.searchRemoteCities(query)
-          val merged = mergeSearchResults(searchLocalPlaces(query), remote)
-          mainHandler.post {
-            if (input.text.toString() == query) renderResults(merged, query)
+      val task =
+        Runnable {
+          executor.execute {
+            val remote = repository.searchRemoteCities(query)
+            val merged = mergeSearchResults(searchLocalPlaces(query), remote)
+            mainHandler.post {
+              if (input.text.toString() == query) renderResults(merged, query)
+            }
           }
         }
-      }
       debounce = task
       mainHandler.postDelayed(task, 350L)
     }
 
-    input.addTextChangedListener(object : TextWatcher {
-      override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-      override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-      override fun afterTextChanged(s: Editable?) = update(s?.toString().orEmpty())
-    })
+    input.addTextChangedListener(
+      object : TextWatcher {
+        override fun beforeTextChanged(
+          s: CharSequence?,
+          start: Int,
+          count: Int,
+          after: Int,
+        ) = Unit
+
+        override fun onTextChanged(
+          s: CharSequence?,
+          start: Int,
+          before: Int,
+          count: Int,
+        ) = Unit
+
+        override fun afterTextChanged(s: Editable?) = update(s?.toString().orEmpty())
+      },
+    )
     renderResults(searchLocalPlaces(""), "")
   }
 
   private fun showSettingsDialog() {
     val ui = UiStrings(state.language)
     val pt = state.language == AppLanguage.PT_BR
-    val container = LinearLayout(this).apply {
-      orientation = LinearLayout.VERTICAL
-      setPadding(dp(20), dp(8), dp(20), dp(8))
-    }
+    val container =
+      LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(20), dp(8), dp(20), dp(8))
+      }
     val checks = mutableListOf<CheckBox>()
     for (section in DASHBOARD_SECTIONS) {
-      val box = CheckBox(this).apply {
-        text = ui.sectionName(section)
-        isChecked = section !in state.hiddenSections
-        setOnCheckedChangeListener { _, checked ->
-          val hidden = if (checked) {
-            state.hiddenSections - section
-          } else {
-            state.hiddenSections + section
+      val box =
+        CheckBox(this).apply {
+          text = ui.sectionName(section)
+          isChecked = section !in state.hiddenSections
+          setOnCheckedChangeListener { _, checked ->
+            val hidden =
+              if (checked) {
+                state.hiddenSections - section
+              } else {
+                state.hiddenSections + section
+              }
+            state = state.copy(hiddenSections = DASHBOARD_SECTIONS.filter { it in hidden })
+            persistHiddenSections()
+            view.state = state
           }
-          state = state.copy(hiddenSections = DASHBOARD_SECTIONS.filter { it in hidden })
-          persistHiddenSections()
-          view.state = state
         }
-      }
       checks.add(box)
       container.addView(box)
     }
-    container.addView(TextView(this).apply {
-      text = ui.textSize
-      textSize = 12f
-      setTextColor(0xFF94A3B8.toInt())
-      setPadding(0, dp(10), 0, dp(2))
-    })
+    container.addView(
+      TextView(this).apply {
+        text = ui.textSize
+        textSize = 12f
+        setTextColor(0xFF94A3B8.toInt())
+        setPadding(0, dp(10), 0, dp(2))
+      },
+    )
     val group = RadioGroup(this)
     for (scale in FONT_SCALES) {
-      val radio = RadioButton(this).apply {
-        id = View.generateViewId()
-        text = ui.fontScaleLabel(scale)
-        isChecked = abs(scale - state.fontScale) < 1e-9
-        setOnClickListener {
-          state = state.copy(fontScale = scale)
-          persistFontScale()
-          view.state = state
+      val radio =
+        RadioButton(this).apply {
+          id = View.generateViewId()
+          text = ui.fontScaleLabel(scale)
+          isChecked = abs(scale - state.fontScale) < 1e-9
+          setOnClickListener {
+            state = state.copy(fontScale = scale)
+            persistFontScale()
+            view.state = state
+          }
         }
-      }
       group.addView(radio)
     }
     container.addView(group)
-    container.addView(Button(this).apply {
-      text = ui.showAll
-      setOnClickListener {
-        state = state.copy(hiddenSections = emptyList())
-        persistHiddenSections()
-        checks.forEach { it.isChecked = true }
-        view.state = state
-      }
-    })
-    container.addView(Button(this).apply {
-      text = ui.resetLayout
-      setOnClickListener {
-        state = state.copy(layout = DEFAULT_LAYOUT, hiddenSections = emptyList(), fontScale = 1.0)
-        persistHiddenSections()
-        persistLayout()
-        persistFontScale()
-        checks.forEach { it.isChecked = true }
-        view.state = state
-      }
-    })
-    AlertDialog.Builder(this)
+    container.addView(
+      Button(this).apply {
+        text = ui.showAll
+        setOnClickListener {
+          state = state.copy(hiddenSections = emptyList())
+          persistHiddenSections()
+          checks.forEach { it.isChecked = true }
+          view.state = state
+        }
+      },
+    )
+    container.addView(
+      Button(this).apply {
+        text = ui.resetLayout
+        setOnClickListener {
+          state = state.copy(layout = DEFAULT_LAYOUT, hiddenSections = emptyList(), fontScale = 1.0)
+          persistHiddenSections()
+          persistLayout()
+          persistFontScale()
+          checks.forEach { it.isChecked = true }
+          view.state = state
+        }
+      },
+    )
+    AlertDialog
+      .Builder(this)
       .setTitle(ui.customize)
       .setView(ScrollView(this).apply { addView(container) })
       .setPositiveButton(if (pt) "Concluir" else "Done", null)
@@ -404,13 +454,18 @@ class MainActivity : Activity() {
     val pt = state.language == AppLanguage.PT_BR
     val alerts = state.city.alerts
     val title = if (pt) "Avisos meteorológicos" else "Weather Advisories"
-    val message = if (alerts.isEmpty()) {
-      if (pt) "Nenhum aviso meteorológico ativo para ${state.city.name}."
-      else "No active weather advisories for ${state.city.name}."
-    } else {
-      alerts.joinToString("\n\n") { "${it.title}\n${it.timeframe}\n${it.description}" }
-    }
-    AlertDialog.Builder(this)
+    val message =
+      if (alerts.isEmpty()) {
+        if (pt) {
+          "Nenhum aviso meteorológico ativo para ${state.city.name}."
+        } else {
+          "No active weather advisories for ${state.city.name}."
+        }
+      } else {
+        alerts.joinToString("\n\n") { "${it.title}\n${it.timeframe}\n${it.description}" }
+      }
+    AlertDialog
+      .Builder(this)
       .setTitle(title)
       .setMessage(message)
       .setPositiveButton("OK", null)
@@ -430,7 +485,11 @@ class MainActivity : Activity() {
     )
   }
 
-  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+  override fun onRequestPermissionsResult(
+    requestCode: Int,
+    permissions: Array<out String>,
+    grantResults: IntArray,
+  ) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     if (requestCode != REQ_LOCATION) return
     if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
@@ -443,40 +502,53 @@ class MainActivity : Activity() {
   private fun locateNow() {
     val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
     var best: Location? = null
-    for (provider in listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
-      val location = try {
-        manager.getLastKnownLocation(provider)
-      } catch (_: Exception) {
-        null
-      }
+    for (provider in listOf(
+      LocationManager.NETWORK_PROVIDER,
+      LocationManager.GPS_PROVIDER,
+      LocationManager.PASSIVE_PROVIDER,
+    )) {
+      val location =
+        try {
+          manager.getLastKnownLocation(provider)
+        } catch (_: Exception) {
+          null
+        }
       if (location != null && (best == null || location.time > best.time)) best = location
     }
     if (best != null) {
       finishLocationLookup(best)
       return
     }
-    val provider = when {
-      manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-      manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-      else -> null
-    }
+    val provider =
+      when {
+        manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+        manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+        else -> null
+      }
     if (provider == null) {
       Toast.makeText(this, UiStrings(state.language).myLocationError, Toast.LENGTH_SHORT).show()
       return
     }
     var handled = false
-    val listener = object : LocationListener {
-      override fun onLocationChanged(location: Location) {
-        if (handled) return
-        handled = true
-        manager.removeUpdates(this)
-        finishLocationLookup(location)
-      }
+    val listener =
+      object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+          if (handled) return
+          handled = true
+          manager.removeUpdates(this)
+          finishLocationLookup(location)
+        }
 
-      override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
-      override fun onProviderEnabled(provider: String) = Unit
-      override fun onProviderDisabled(provider: String) = Unit
-    }
+        override fun onStatusChanged(
+          provider: String?,
+          status: Int,
+          extras: Bundle?,
+        ) = Unit
+
+        override fun onProviderEnabled(provider: String) = Unit
+
+        override fun onProviderDisabled(provider: String) = Unit
+      }
     try {
       manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
     } catch (_: Exception) {
@@ -500,14 +572,15 @@ class MainActivity : Activity() {
     executor.execute {
       val reverse = repository.reverseGeocode(location.latitude, location.longitude)
       val name = reverse?.name ?: ui.myLocation
-      val selection = CitySearchResult(
-        id = String.format(Locale.US, "geo-%.4f-%.4f", location.latitude, location.longitude),
-        name = name,
-        countryCode = reverse?.countryCode ?: "--",
-        admin1 = reverse?.admin1,
-        latitude = location.latitude,
-        longitude = location.longitude,
-      )
+      val selection =
+        CitySearchResult(
+          id = String.format(Locale.US, "geo-%.4f-%.4f", location.latitude, location.longitude),
+          name = name,
+          countryCode = reverse?.countryCode ?: "--",
+          admin1 = reverse?.admin1,
+          latitude = location.latitude,
+          longitude = location.longitude,
+        )
       mainHandler.post { selectSearchResult(selection) }
     }
   }

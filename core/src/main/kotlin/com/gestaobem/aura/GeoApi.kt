@@ -1,12 +1,12 @@
 package com.gestaobem.aura
 
+import org.json.JSONObject
 import java.net.URLEncoder
 import java.text.Normalizer
-import org.json.JSONArray
-import org.json.JSONObject
 
 fun normalizePlaceName(value: String): String =
-  Normalizer.normalize(value, Normalizer.Form.NFD)
+  Normalizer
+    .normalize(value, Normalizer.Form.NFD)
     .replace(Regex("[\\u0300-\\u036f]"), "")
     .lowercase()
     .trim()
@@ -19,10 +19,11 @@ fun searchSaoPauloNeighborhoods(
   val normalized = normalizePlaceName(query)
   if (normalized.length < 2) return emptyList()
   val startsWith = neighborhoods.filter { normalizePlaceName(it.name).startsWith(normalized) }
-  val contains = neighborhoods.filter {
-    val name = normalizePlaceName(it.name)
-    !name.startsWith(normalized) && name.contains(normalized)
-  }
+  val contains =
+    neighborhoods.filter {
+      val name = normalizePlaceName(it.name)
+      !name.startsWith(normalized) && name.contains(normalized)
+    }
   return (startsWith + contains).take(limit).map { item ->
     CitySearchResult(
       id = "sao-paulo-bairro-${normalizePlaceName(item.name).replace(Regex("\\s+"), "-")}",
@@ -54,16 +55,20 @@ fun parseReverseGeocode(data: JSONObject?): ReverseGeocodeResult? {
     }
   }
   admins.reverse()
+
   fun description(entry: JSONObject): String = entry.optString("description")
+
   fun isNeighborhood(entry: JSONObject): Boolean = NEIGHBORHOOD_PATTERN.containsMatchIn(description(entry))
   val neighborhood = admins.firstOrNull { isNeighborhood(it) }
   val city = admins.firstOrNull { !isNeighborhood(it) && CITY_PATTERN.containsMatchIn(description(it)) }
+
   fun nameOf(entry: JSONObject?): String? = entry?.optString("name")?.takeIf { it.isNotEmpty() }
-  val name = nameOf(neighborhood)
-    ?: nameOf(city)
-    ?: data.optString("locality").takeIf { it.isNotEmpty() }
-    ?: data.optString("city").takeIf { it.isNotEmpty() }
-    ?: return null
+  val name =
+    nameOf(neighborhood)
+      ?: nameOf(city)
+      ?: data.optString("locality").takeIf { it.isNotEmpty() }
+      ?: data.optString("city").takeIf { it.isNotEmpty() }
+      ?: return null
   val admin1 = nameOf(city) ?: data.optString("principalSubdivision").takeIf { it.isNotEmpty() }
   val countryCode = data.optString("countryCode").takeIf { it.isNotEmpty() }
   return ReverseGeocodeResult(name, admin1, countryCode)
@@ -89,14 +94,17 @@ fun mergeSearchResults(
   limit: Int = 7,
 ): List<CitySearchResult> {
   val prioritized = remoteResults.sortedByDescending { rankSearchResult(it) }
-  val bairroNames = directMatches.filter { it.kind == "bairro" }
-    .map { normalizePlaceName(it.name) }
-    .toSet()
+  val bairroNames =
+    directMatches
+      .filter { it.kind == "bairro" }
+      .map { normalizePlaceName(it.name) }
+      .toSet()
   val seen = directMatches.map { dedupeKey(it) }.toMutableSet()
   val merged = directMatches.toMutableList()
   for (result in prioritized) {
-    val isSpCity = result.countryCode == "BR" &&
-      normalizePlaceName(result.admin1 ?: "").contains("sao paulo")
+    val isSpCity =
+      result.countryCode == "BR" &&
+        normalizePlaceName(result.admin1 ?: "").contains("sao paulo")
     if (isSpCity && normalizePlaceName(result.name) in bairroNames) continue
     val key = dedupeKey(result)
     if (seen.add(key)) merged.add(result)
@@ -129,25 +137,35 @@ fun parseGeocodingResponse(json: JSONObject): List<CitySearchResult> {
   return list
 }
 
-private fun encodeValue(value: String): String =
-  URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+private fun encodeValue(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
 fun geocodingUrl(query: String): String {
   val trimmed = query.trim()
   return "https://geocoding-api.open-meteo.com/v1/search?name=${encodeValue(trimmed)}&count=6&language=pt&format=json"
 }
 
-fun forecastUrl(latitude: Double, longitude: Double): String =
+fun forecastUrl(
+  latitude: Double,
+  longitude: Double,
+): String =
   "https://api.open-meteo.com/v1/forecast?latitude=$latitude&longitude=$longitude" +
-    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m,is_day,uv_index" +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability," +
+    "precipitation,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m,is_day,uv_index" +
     "&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,relative_humidity_2m,is_day" +
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max," +
+    "wind_speed_10m_max,uv_index_max,sunrise,sunset" +
     "&timezone=auto&forecast_days=7"
 
-fun airQualityUrl(latitude: Double, longitude: Double): String =
+fun airQualityUrl(
+  latitude: Double,
+  longitude: Double,
+): String =
   "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$latitude&longitude=$longitude&current=european_aqi"
 
-fun reverseGeocodeUrl(latitude: Double, longitude: Double): String =
+fun reverseGeocodeUrl(
+  latitude: Double,
+  longitude: Double,
+): String =
   "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$latitude&longitude=$longitude&localityLanguage=pt"
 
 fun parseAirQuality(json: JSONObject?): Int? {
@@ -176,8 +194,7 @@ private fun JSONObject.requireIntList(key: String): List<Int> = intList(key) ?: 
 
 private fun JSONObject.requireStringList(key: String): List<String> = stringList(key) ?: emptyList()
 
-private fun JSONObject.nullableDouble(key: String): Double? =
-  if (has(key) && !isNull(key)) optDouble(key) else null
+private fun JSONObject.nullableDouble(key: String): Double? = if (has(key) && !isNull(key)) optDouble(key) else null
 
 fun parseOpenMeteoPayload(json: JSONObject): OpenMeteoRawPayload {
   val currentObj = json.optJSONObject("current") ?: JSONObject()
@@ -185,40 +202,43 @@ fun parseOpenMeteoPayload(json: JSONObject): OpenMeteoRawPayload {
   val dailyObj = json.optJSONObject("daily") ?: JSONObject()
   return OpenMeteoRawPayload(
     utcOffsetSeconds = json.optInt("utc_offset_seconds", 0),
-    current = OpenMeteoCurrent(
-      time = if (currentObj.has("time") && !currentObj.isNull("time")) currentObj.optString("time") else null,
-      temperature2m = currentObj.optDouble("temperature_2m", 0.0),
-      apparentTemperature = currentObj.optDouble("apparent_temperature", 0.0),
-      relativeHumidity2m = currentObj.optDouble("relative_humidity_2m", 0.0),
-      precipitationProbability = currentObj.nullableDouble("precipitation_probability"),
-      precipitation = currentObj.nullableDouble("precipitation"),
-      cloudCover = currentObj.nullableDouble("cloud_cover"),
-      weatherCode = currentObj.optInt("weather_code", 0),
-      windSpeed10m = currentObj.optDouble("wind_speed_10m", 0.0),
-      windDirection10m = currentObj.optDouble("wind_direction_10m", 0.0),
-      isDay = currentObj.optInt("is_day", 0),
-      uvIndex = currentObj.nullableDouble("uv_index"),
-    ),
-    hourly = OpenMeteoHourly(
-      time = hourlyObj.requireStringList("time"),
-      temperature2m = hourlyObj.requireDoubleList("temperature_2m"),
-      precipitationProbability = hourlyObj.requireDoubleList("precipitation_probability"),
-      weatherCode = hourlyObj.requireIntList("weather_code"),
-      windSpeed10m = hourlyObj.doubleList("wind_speed_10m"),
-      relativeHumidity2m = hourlyObj.doubleList("relative_humidity_2m"),
-      isDay = hourlyObj.intList("is_day"),
-    ),
-    daily = OpenMeteoDaily(
-      time = dailyObj.requireStringList("time"),
-      weatherCode = dailyObj.requireIntList("weather_code"),
-      temperature2mMax = dailyObj.requireDoubleList("temperature_2m_max"),
-      temperature2mMin = dailyObj.requireDoubleList("temperature_2m_min"),
-      precipitationProbabilityMax = dailyObj.doubleList("precipitation_probability_max"),
-      windSpeed10mMax = dailyObj.doubleList("wind_speed_10m_max"),
-      uvIndexMax = dailyObj.doubleList("uv_index_max"),
-      sunrise = dailyObj.stringList("sunrise"),
-      sunset = dailyObj.stringList("sunset"),
-    ),
+    current =
+      OpenMeteoCurrent(
+        time = if (currentObj.has("time") && !currentObj.isNull("time")) currentObj.optString("time") else null,
+        temperature2m = currentObj.optDouble("temperature_2m", 0.0),
+        apparentTemperature = currentObj.optDouble("apparent_temperature", 0.0),
+        relativeHumidity2m = currentObj.optDouble("relative_humidity_2m", 0.0),
+        precipitationProbability = currentObj.nullableDouble("precipitation_probability"),
+        precipitation = currentObj.nullableDouble("precipitation"),
+        cloudCover = currentObj.nullableDouble("cloud_cover"),
+        weatherCode = currentObj.optInt("weather_code", 0),
+        windSpeed10m = currentObj.optDouble("wind_speed_10m", 0.0),
+        windDirection10m = currentObj.optDouble("wind_direction_10m", 0.0),
+        isDay = currentObj.optInt("is_day", 0),
+        uvIndex = currentObj.nullableDouble("uv_index"),
+      ),
+    hourly =
+      OpenMeteoHourly(
+        time = hourlyObj.requireStringList("time"),
+        temperature2m = hourlyObj.requireDoubleList("temperature_2m"),
+        precipitationProbability = hourlyObj.requireDoubleList("precipitation_probability"),
+        weatherCode = hourlyObj.requireIntList("weather_code"),
+        windSpeed10m = hourlyObj.doubleList("wind_speed_10m"),
+        relativeHumidity2m = hourlyObj.doubleList("relative_humidity_2m"),
+        isDay = hourlyObj.intList("is_day"),
+      ),
+    daily =
+      OpenMeteoDaily(
+        time = dailyObj.requireStringList("time"),
+        weatherCode = dailyObj.requireIntList("weather_code"),
+        temperature2mMax = dailyObj.requireDoubleList("temperature_2m_max"),
+        temperature2mMin = dailyObj.requireDoubleList("temperature_2m_min"),
+        precipitationProbabilityMax = dailyObj.doubleList("precipitation_probability_max"),
+        windSpeed10mMax = dailyObj.doubleList("wind_speed_10m_max"),
+        uvIndexMax = dailyObj.doubleList("uv_index_max"),
+        sunrise = dailyObj.stringList("sunrise"),
+        sunset = dailyObj.stringList("sunset"),
+      ),
   )
 }
 
@@ -226,11 +246,14 @@ fun fallbackWeather(
   selection: CitySearchResult,
   presets: List<CityWeather> = PRESET_CITIES,
 ): CityWeather {
-  val preset = presets.firstOrNull { city ->
-    city.id == selection.id ||
-      (city.name.equals(selection.name, ignoreCase = true) &&
-        city.countryCode.equals(selection.countryCode, ignoreCase = true))
-  }
+  val preset =
+    presets.firstOrNull { city ->
+      city.id == selection.id ||
+        (
+          city.name.equals(selection.name, ignoreCase = true) &&
+            city.countryCode.equals(selection.countryCode, ignoreCase = true)
+        )
+    }
   if (preset != null) return preset
   val baseTemp = jsRound(24.0 - kotlin.math.abs(selection.latitude) * 0.28)
   val fallback = presets[1]

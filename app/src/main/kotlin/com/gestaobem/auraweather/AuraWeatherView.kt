@@ -17,7 +17,6 @@ import com.gestaobem.aura.AppLanguage
 import com.gestaobem.aura.AuraState
 import com.gestaobem.aura.CityWeather
 import com.gestaobem.aura.DashboardSection
-import com.gestaobem.aura.PRESET_CITIES
 import com.gestaobem.aura.RadarLayer
 import com.gestaobem.aura.TemperatureUnit
 import com.gestaobem.aura.UiStrings
@@ -39,19 +38,35 @@ import kotlin.math.sin
 
 sealed class AuraAction {
   data object Search : AuraAction()
+
   data object ToggleUnit : AuraAction()
+
   data object ToggleLanguage : AuraAction()
+
   data object HourlyPrev : AuraAction()
+
   data object HourlyNext : AuraAction()
+
   data object RadarNext : AuraAction()
-  data class SetRadarLayer(val layer: RadarLayer) : AuraAction()
+
+  data class SetRadarLayer(
+    val layer: RadarLayer,
+  ) : AuraAction()
+
   data object Settings : AuraAction()
+
   data object Alerts : AuraAction()
+
   data object ShowAllSections : AuraAction()
-  data class SelectCity(val cityId: String) : AuraAction()
+
+  data class SelectCity(
+    val cityId: String,
+  ) : AuraAction()
 }
 
-class AuraWeatherView(context: Context) : View(context) {
+class AuraWeatherView(
+  context: Context,
+) : View(context) {
   var state: AuraState = AuraState()
     set(value) {
       field = value
@@ -62,13 +77,15 @@ class AuraWeatherView(context: Context) : View(context) {
 
   private val density = resources.displayMetrics.density
   private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-  private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    style = Paint.Style.STROKE
-    strokeWidth = 1f
-  }
-  private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    textAlign = Paint.Align.LEFT
-  }
+  private val stroke =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeWidth = 1f
+    }
+  private val text =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      textAlign = Paint.Align.LEFT
+    }
   private val headerHits = mutableListOf<Pair<RectF, AuraAction>>()
   private val contentHits = mutableListOf<Pair<RectF, AuraAction>>()
   private var scroll = 0f
@@ -80,12 +97,13 @@ class AuraWeatherView(context: Context) : View(context) {
   private var dragging = false
   private var canScrollFromDown = false
   private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-  private val ticker = object : Runnable {
-    override fun run() {
-      invalidate()
-      postDelayed(this, 700L)
+  private val ticker =
+    object : Runnable {
+      override fun run() {
+        invalidate()
+        postDelayed(this, 700L)
+      }
     }
-  }
 
   init {
     isClickable = true
@@ -153,44 +171,62 @@ class AuraWeatherView(context: Context) : View(context) {
     }
   }
 
-  override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+  override fun onSizeChanged(
+    w: Int,
+    h: Int,
+    oldw: Int,
+    oldh: Int,
+  ) {
     super.onSizeChanged(w, h, oldw, oldh)
     invalidate()
   }
+
   private fun activeCity(now: Long): CityWeather {
     val city = state.city
     return if (city.isLiveFetched) city else alignPresetForecastToNow(city, now)
   }
 
-  private fun drawBackground(canvas: Canvas, w: Float, h: Float) {
+  private fun drawBackground(
+    canvas: Canvas,
+    w: Float,
+    h: Float,
+  ) {
     fill.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(0xFF0D1528.toInt(), BG), null, Shader.TileMode.CLAMP)
     fill.style = Paint.Style.FILL
     canvas.drawRect(0f, 0f, w, h, fill)
     fill.shader = null
-    val glowLeft = RadialGradient(
-      w * 0.08f,
-      h * 0.78f,
-      h * 0.55f,
-      intArrayOf(Color.argb(42, 99, 102, 241), Color.TRANSPARENT),
-      null,
-      Shader.TileMode.CLAMP,
-    )
+    val glowLeft =
+      RadialGradient(
+        w * 0.08f,
+        h * 0.78f,
+        h * 0.55f,
+        intArrayOf(Color.argb(42, 99, 102, 241), Color.TRANSPARENT),
+        null,
+        Shader.TileMode.CLAMP,
+      )
     fill.shader = glowLeft
     canvas.drawRect(0f, 0f, w, h, fill)
-    val glowTop = RadialGradient(
-      w * 0.95f,
-      h * 0.08f,
-      h * 0.45f,
-      intArrayOf(Color.argb(34, 56, 189, 248), Color.TRANSPARENT),
-      null,
-      Shader.TileMode.CLAMP,
-    )
+    val glowTop =
+      RadialGradient(
+        w * 0.95f,
+        h * 0.08f,
+        h * 0.45f,
+        intArrayOf(Color.argb(34, 56, 189, 248), Color.TRANSPARENT),
+        null,
+        Shader.TileMode.CLAMP,
+      )
     fill.shader = glowTop
     canvas.drawRect(0f, 0f, w, h, fill)
     fill.shader = null
   }
 
-  private fun drawHeader(canvas: Canvas, w: Float, city: CityWeather, dateLabel: String, ui: UiStrings) {
+  private fun drawHeader(
+    canvas: Canvas,
+    w: Float,
+    city: CityWeather,
+    dateLabel: String,
+    ui: UiStrings,
+  ) {
     val top = 18f
     // Logo mark: orbit ring + planet
     stroke.color = CYAN
@@ -216,23 +252,27 @@ class AuraWeatherView(context: Context) : View(context) {
 
     // Right-side header chips
     var cursor = w - 16f
-    cursor = drawChip(canvas, cursor, top - 3f, 30f, 30f, AuraAction.Settings) { c, r ->
-      drawGear(c, r.centerX(), r.centerY(), 8f)
-    }
-    cursor = drawChip(canvas, cursor, top - 3f, 30f, 30f, AuraAction.Alerts) { c, r ->
-      drawBell(c, r.centerX(), r.centerY(), 8f)
-      if (city.alerts.isNotEmpty()) {
-        fill.color = HOT
-        fill.style = Paint.Style.FILL
-        c.drawCircle(r.right - 5f, r.top + 5f, 3.2f, fill)
+    cursor =
+      drawChip(canvas, cursor, top - 3f, 30f, 30f, AuraAction.Settings) { c, r ->
+        drawGear(c, r.centerX(), r.centerY(), 8f)
       }
-    }
-    cursor = drawChip(canvas, cursor, top - 3f, 48f, 30f, AuraAction.ToggleUnit) { c, r ->
-      drawDualChip(c, r, "°C", "°F", state.unit == TemperatureUnit.C)
-    }
-    cursor = drawChip(canvas, cursor, top - 3f, 42f, 30f, AuraAction.ToggleLanguage) { c, r ->
-      drawDualChip(c, r, "EN", "PT", state.language == AppLanguage.EN)
-    }
+    cursor =
+      drawChip(canvas, cursor, top - 3f, 30f, 30f, AuraAction.Alerts) { c, r ->
+        drawBell(c, r.centerX(), r.centerY(), 8f)
+        if (city.alerts.isNotEmpty()) {
+          fill.color = HOT
+          fill.style = Paint.Style.FILL
+          c.drawCircle(r.right - 5f, r.top + 5f, 3.2f, fill)
+        }
+      }
+    cursor =
+      drawChip(canvas, cursor, top - 3f, 48f, 30f, AuraAction.ToggleUnit) { c, r ->
+        drawDualChip(c, r, "°C", "°F", state.unit == TemperatureUnit.C)
+      }
+    cursor =
+      drawChip(canvas, cursor, top - 3f, 42f, 30f, AuraAction.ToggleLanguage) { c, r ->
+        drawDualChip(c, r, "EN", "PT", state.language == AppLanguage.EN)
+      }
     drawChip(canvas, cursor, top - 3f, 30f, 30f, AuraAction.Search) { c, r ->
       drawSearch(c, r.centerX(), r.centerY(), 7.5f)
     }
@@ -284,7 +324,13 @@ class AuraWeatherView(context: Context) : View(context) {
     return rect.left - 6f
   }
 
-  private fun drawDualChip(canvas: Canvas, rect: RectF, first: String, second: String, firstActive: Boolean) {
+  private fun drawDualChip(
+    canvas: Canvas,
+    rect: RectF,
+    first: String,
+    second: String,
+    firstActive: Boolean,
+  ) {
     val cy = rect.centerY() + 3.8f
     setText(10f, if (firstActive) INK else DIM, bold = firstActive)
     val firstW = text.measureText(first)
@@ -319,14 +365,15 @@ class AuraWeatherView(context: Context) : View(context) {
     val visible = state.layout.order.filter { it !in state.hiddenSections }
     var drawn = 0
     for (section in visible) {
-      val height = when (section) {
-        DashboardSection.CLOCK -> drawClockCard(canvas, margin, y, cardW, clock, ui)
-        DashboardSection.CURRENT -> drawCurrentCard(canvas, margin, y, cardW, city, ui)
-        DashboardSection.HOURLY -> drawHourlyCard(canvas, margin, y, cardW, city, ui)
-        DashboardSection.METRICS -> drawMetricsCard(canvas, margin, y, cardW, city, ui)
-        DashboardSection.OUTLOOK -> drawOutlookCard(canvas, margin, y, cardW, city, ui)
-        DashboardSection.RADAR -> drawRadarCard(canvas, margin, y, cardW, city, ui, now)
-      }
+      val height =
+        when (section) {
+          DashboardSection.CLOCK -> drawClockCard(canvas, margin, y, cardW, clock, ui)
+          DashboardSection.CURRENT -> drawCurrentCard(canvas, margin, y, cardW, city, ui)
+          DashboardSection.HOURLY -> drawHourlyCard(canvas, margin, y, cardW, city, ui)
+          DashboardSection.METRICS -> drawMetricsCard(canvas, margin, y, cardW, city, ui)
+          DashboardSection.OUTLOOK -> drawOutlookCard(canvas, margin, y, cardW, city, ui)
+          DashboardSection.RADAR -> drawRadarCard(canvas, margin, y, cardW, city, ui, now)
+        }
       y += height + 12f
       drawn++
     }
@@ -334,11 +381,12 @@ class AuraWeatherView(context: Context) : View(context) {
       drawCard(canvas, RectF(margin, y, margin + cardW, y + 110f))
       setText(13f, MUTED)
       text.textAlign = Paint.Align.CENTER
-      val message = if (state.language == AppLanguage.PT_BR) {
-        "Todos os cartões do painel estão ocultos."
-      } else {
-        "All dashboard cards are hidden."
-      }
+      val message =
+        if (state.language == AppLanguage.PT_BR) {
+          "Todos os cartões do painel estão ocultos."
+        } else {
+          "All dashboard cards are hidden."
+        }
       val lines = wrapText(message, cardW - 32f)
       var ty = y + 42f
       for (line in lines) {
@@ -360,7 +408,11 @@ class AuraWeatherView(context: Context) : View(context) {
     contentHeight = y + 18f
   }
 
-  private fun drawCard(canvas: Canvas, rect: RectF, radius: Float = 20f) {
+  private fun drawCard(
+    canvas: Canvas,
+    rect: RectF,
+    radius: Float = 20f,
+  ) {
     fill.style = Paint.Style.FILL
     fill.color = CARD
     canvas.drawRoundRect(rect, radius, radius, fill)
@@ -523,7 +575,13 @@ class AuraWeatherView(context: Context) : View(context) {
     return h
   }
 
-  private fun drawNavButton(canvas: Canvas, rect: RectF, glyph: String, enabled: Boolean, action: AuraAction) {
+  private fun drawNavButton(
+    canvas: Canvas,
+    rect: RectF,
+    glyph: String,
+    enabled: Boolean,
+    action: AuraAction,
+  ) {
     fill.style = Paint.Style.FILL
     fill.color = Color.argb(if (enabled) 26 else 10, 255, 255, 255)
     canvas.drawRoundRect(rect, 9f, 9f, fill)
@@ -554,26 +612,51 @@ class AuraWeatherView(context: Context) : View(context) {
     val aqi = getAqiStatus(current.airQuality)
     val uv = getUvStatus(current.uvIndex)
     drawMetricTile(
-      canvas, RectF(innerX, y + 42f, innerX + topW, y + 126f),
-      ui.humidity, "${current.humidity}%", "", CYAN, "drop",
+      canvas,
+      RectF(innerX, y + 42f, innerX + topW, y + 126f),
+      ui.humidity,
+      "${current.humidity}%",
+      "",
+      CYAN,
+      "drop",
     )
     drawMetricTile(
-      canvas, RectF(innerX + topW + gap, y + 42f, innerX + innerW, y + 126f),
-      ui.wind, "${windSpeed.value} ${windSpeed.label}", current.windDirection, BLUE, "wind",
+      canvas,
+      RectF(innerX + topW + gap, y + 42f, innerX + innerW, y + 126f),
+      ui.wind,
+      "${windSpeed.value} ${windSpeed.label}",
+      current.windDirection,
+      BLUE,
+      "wind",
     )
     val smallW = (innerW - gap * 2f) / 3f
     val smallTop = y + 134f
     drawMetricTile(
-      canvas, RectF(innerX, smallTop, innerX + smallW, y + h - 14f),
-      ui.precipitation, "${current.precipChance}%", "", CYAN, "rain",
+      canvas,
+      RectF(innerX, smallTop, innerX + smallW, y + h - 14f),
+      ui.precipitation,
+      "${current.precipChance}%",
+      "",
+      CYAN,
+      "rain",
     )
     drawMetricTile(
-      canvas, RectF(innerX + smallW + gap, smallTop, innerX + smallW * 2f + gap, y + h - 14f),
-      ui.airQuality, "${current.airQuality}", "· ${ui.aqiLabel(aqi.tone)}", GOOD, "leaf",
+      canvas,
+      RectF(innerX + smallW + gap, smallTop, innerX + smallW * 2f + gap, y + h - 14f),
+      ui.airQuality,
+      "${current.airQuality}",
+      "· ${ui.aqiLabel(aqi.tone)}",
+      GOOD,
+      "leaf",
     )
     drawMetricTile(
-      canvas, RectF(innerX + (smallW + gap) * 2f, smallTop, innerX + innerW, y + h - 14f),
-      ui.uv, "${current.uvIndex}", "· ${ui.uvLabel(uv.tone)}", WARN, "sun",
+      canvas,
+      RectF(innerX + (smallW + gap) * 2f, smallTop, innerX + innerW, y + h - 14f),
+      ui.uv,
+      "${current.uvIndex}",
+      "· ${ui.uvLabel(uv.tone)}",
+      WARN,
+      "sun",
     )
     return h
   }
@@ -608,7 +691,13 @@ class AuraWeatherView(context: Context) : View(context) {
     drawMetricIcon(canvas, icon, ix, iy, accent)
   }
 
-  private fun drawMetricIcon(canvas: Canvas, icon: String, cx: Float, cy: Float, accent: Int) {
+  private fun drawMetricIcon(
+    canvas: Canvas,
+    icon: String,
+    cx: Float,
+    cy: Float,
+    accent: Int,
+  ) {
     fill.style = Paint.Style.FILL
     stroke.style = Paint.Style.STROKE
     stroke.strokeWidth = 1.6f
@@ -651,8 +740,11 @@ class AuraWeatherView(context: Context) : View(context) {
         for (i in 0 until 8) {
           val a = i * Math.PI / 4
           canvas.drawLine(
-            cx + cos(a).toFloat() * 6f, cy + sin(a).toFloat() * 6f,
-            cx + cos(a).toFloat() * 8.5f, cy + sin(a).toFloat() * 8.5f, stroke,
+            cx + cos(a).toFloat() * 6f,
+            cy + sin(a).toFloat() * 6f,
+            cx + cos(a).toFloat() * 8.5f,
+            cy + sin(a).toFloat() * 8.5f,
+            stroke,
           )
         }
       }
@@ -683,7 +775,14 @@ class AuraWeatherView(context: Context) : View(context) {
       setText(11.5f, INK, bold = true)
       canvas.drawText(translateDayLabel(day.dayLabel, state.language), x + 18f, rowY + 19f, text)
       WeatherArt.drawCondition(
-        canvas, day.condition, x + 104f, rowY + 15f, 22f, 1f, fill, stroke,
+        canvas,
+        day.condition,
+        x + 104f,
+        rowY + 15f,
+        22f,
+        1f,
+        fill,
+        stroke,
       )
       setText(11.5f, INK, bold = true)
       val tempText = "${formatTemp(day.highC, state.unit)} / ${formatTemp(day.lowC, state.unit)}"
@@ -708,11 +807,12 @@ class AuraWeatherView(context: Context) : View(context) {
     val h = 240f
     drawCard(canvas, RectF(x, y, x + w, y + h))
     drawSectionTitle(canvas, ui.radarTitle, x + 18f, y + 27f)
-    val layerNames = listOf(
-      RadarLayer.PRECIPITATION to ui.radarRain,
-      RadarLayer.WIND to ui.radarWind,
-      RadarLayer.TEMPERATURE to ui.radarTemp,
-    )
+    val layerNames =
+      listOf(
+        RadarLayer.PRECIPITATION to ui.radarRain,
+        RadarLayer.WIND to ui.radarWind,
+        RadarLayer.TEMPERATURE to ui.radarTemp,
+      )
     var pillRight = x + w - 16f
     for ((layer, name) in layerNames.reversed()) {
       setText(9.5f, if (layer == state.radarLayer) INK else MUTED, bold = layer == state.radarLayer)
@@ -734,7 +834,13 @@ class AuraWeatherView(context: Context) : View(context) {
     val coords = String.format(Locale.US, "%.2f°, %.2f°", city.latitude, city.longitude)
     setText(9.5f, MUTED, bold = true, mono = true)
     val coordsW = text.measureText(coords) + 14f
-    val coordsRect = RectF(radarRect.left + 10f, radarRect.bottom - 28f, radarRect.left + 10f + coordsW, radarRect.bottom - 8f)
+    val coordsRect =
+      RectF(
+        radarRect.left + 10f,
+        radarRect.bottom - 28f,
+        radarRect.left + 10f + coordsW,
+        radarRect.bottom - 8f,
+      )
     fill.style = Paint.Style.FILL
     fill.color = Color.argb(200, 7, 14, 30)
     canvas.drawRoundRect(coordsRect, 7f, 7f, fill)
@@ -742,29 +848,49 @@ class AuraWeatherView(context: Context) : View(context) {
     val region = conditionLabel(city.current.condition, state.language)
     setText(9.5f, MUTED)
     text.textAlign = Paint.Align.RIGHT
-    canvas.drawText(ellipsize("${city.regionLabel} · $region", radarRect.width() * 0.52f), radarRect.right - 10f, radarRect.bottom - 13f, text)
+    canvas.drawText(
+      ellipsize("${city.regionLabel} · $region", radarRect.width() * 0.52f),
+      radarRect.right - 10f,
+      radarRect.bottom - 13f,
+      text,
+    )
     text.textAlign = Paint.Align.LEFT
     return h
   }
 
-  private fun drawSectionTitle(canvas: Canvas, title: String, x: Float, y: Float) {
+  private fun drawSectionTitle(
+    canvas: Canvas,
+    title: String,
+    x: Float,
+    y: Float,
+  ) {
     setText(11f, TITLE, bold = true, spacing = 0.09f)
     canvas.drawText(title.uppercase(Locale.ROOT), x, y, text)
     text.letterSpacing = 0f
   }
 
-  private fun setText(size: Float, color: Int, bold: Boolean = false, spacing: Float = 0f, mono: Boolean = false) {
+  private fun setText(
+    size: Float,
+    color: Int,
+    bold: Boolean = false,
+    spacing: Float = 0f,
+    mono: Boolean = false,
+  ) {
     text.textSize = size
     text.color = color
-    text.typeface = when {
-      mono -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-      bold -> Typeface.create("sans-serif", Typeface.BOLD)
-      else -> Typeface.create("sans-serif", Typeface.NORMAL)
-    }
+    text.typeface =
+      when {
+        mono -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        bold -> Typeface.create("sans-serif", Typeface.BOLD)
+        else -> Typeface.create("sans-serif", Typeface.NORMAL)
+      }
     text.letterSpacing = spacing
   }
 
-  private fun ellipsize(value: String, maxWidth: Float): String {
+  private fun ellipsize(
+    value: String,
+    maxWidth: Float,
+  ): String {
     if (maxWidth <= 0f) return ""
     if (text.measureText(value) <= maxWidth) return value
     var end = value.length
@@ -772,7 +898,10 @@ class AuraWeatherView(context: Context) : View(context) {
     return value.substring(0, end) + "…"
   }
 
-  private fun wrapText(value: String, maxWidth: Float): List<String> {
+  private fun wrapText(
+    value: String,
+    maxWidth: Float,
+  ): List<String> {
     val words = value.split(" ")
     val lines = mutableListOf<String>()
     var current = ""
@@ -807,7 +936,12 @@ class AuraWeatherView(context: Context) : View(context) {
     return ty
   }
 
-  private fun drawSearch(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+  private fun drawSearch(
+    canvas: Canvas,
+    cx: Float,
+    cy: Float,
+    radius: Float,
+  ) {
     stroke.style = Paint.Style.STROKE
     stroke.strokeWidth = 1.7f
     stroke.color = MUTED
@@ -815,7 +949,12 @@ class AuraWeatherView(context: Context) : View(context) {
     canvas.drawLine(cx + radius * 0.7f, cy + radius * 0.7f, cx + radius * 1.3f, cy + radius * 1.3f, stroke)
   }
 
-  private fun drawBell(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+  private fun drawBell(
+    canvas: Canvas,
+    cx: Float,
+    cy: Float,
+    radius: Float,
+  ) {
     stroke.style = Paint.Style.STROKE
     stroke.strokeWidth = 1.7f
     stroke.color = MUTED
@@ -832,7 +971,12 @@ class AuraWeatherView(context: Context) : View(context) {
     canvas.drawCircle(cx, cy + radius * 0.95f, 1.5f, fill)
   }
 
-  private fun drawGear(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+  private fun drawGear(
+    canvas: Canvas,
+    cx: Float,
+    cy: Float,
+    radius: Float,
+  ) {
     stroke.style = Paint.Style.STROKE
     stroke.strokeWidth = 1.7f
     stroke.color = MUTED
@@ -887,7 +1031,10 @@ class AuraWeatherView(context: Context) : View(context) {
     return super.onTouchEvent(event)
   }
 
-  private fun handleTap(xPx: Float, yPx: Float) {
+  private fun handleTap(
+    xPx: Float,
+    yPx: Float,
+  ) {
     val wLog = width / density
     val hLog = height / density
     val landscape = wLog > hLog * 1.25f
@@ -923,7 +1070,13 @@ class AuraWeatherView(context: Context) : View(context) {
     }
   }
 
-  private fun drawHeaderLandscape(canvas: Canvas, w: Float, city: CityWeather, dateLabel: String, ui: UiStrings) {
+  private fun drawHeaderLandscape(
+    canvas: Canvas,
+    w: Float,
+    city: CityWeather,
+    dateLabel: String,
+    ui: UiStrings,
+  ) {
     val cy = LANDSCAPE_HEADER_H / 2f
     stroke.style = Paint.Style.STROKE
     stroke.color = CYAN
@@ -943,26 +1096,31 @@ class AuraWeatherView(context: Context) : View(context) {
     text.letterSpacing = 0f
     val chipTop = cy - 12f
     var cursor = w - 12f
-    cursor = drawChip(canvas, cursor, chipTop, 26f, 24f, AuraAction.Settings) { c, r ->
-      drawGear(c, r.centerX(), r.centerY(), 7f)
-    }
-    cursor = drawChip(canvas, cursor, chipTop, 26f, 24f, AuraAction.Alerts) { c, r ->
-      drawBell(c, r.centerX(), r.centerY(), 7f)
-      if (city.alerts.isNotEmpty()) {
-        fill.color = HOT
-        fill.style = Paint.Style.FILL
-        c.drawCircle(r.right - 4f, r.top + 4f, 2.8f, fill)
+    cursor =
+      drawChip(canvas, cursor, chipTop, 26f, 24f, AuraAction.Settings) { c, r ->
+        drawGear(c, r.centerX(), r.centerY(), 7f)
       }
-    }
-    cursor = drawChip(canvas, cursor, chipTop, 46f, 24f, AuraAction.ToggleUnit) { c, r ->
-      drawDualChip(c, r, "°C", "°F", state.unit == TemperatureUnit.C)
-    }
-    cursor = drawChip(canvas, cursor, chipTop, 40f, 24f, AuraAction.ToggleLanguage) { c, r ->
-      drawDualChip(c, r, "EN", "PT", state.language == AppLanguage.EN)
-    }
-    cursor = drawChip(canvas, cursor, chipTop, 26f, 24f, AuraAction.Search) { c, r ->
-      drawSearch(c, r.centerX(), r.centerY(), 7f)
-    }
+    cursor =
+      drawChip(canvas, cursor, chipTop, 26f, 24f, AuraAction.Alerts) { c, r ->
+        drawBell(c, r.centerX(), r.centerY(), 7f)
+        if (city.alerts.isNotEmpty()) {
+          fill.color = HOT
+          fill.style = Paint.Style.FILL
+          c.drawCircle(r.right - 4f, r.top + 4f, 2.8f, fill)
+        }
+      }
+    cursor =
+      drawChip(canvas, cursor, chipTop, 46f, 24f, AuraAction.ToggleUnit) { c, r ->
+        drawDualChip(c, r, "°C", "°F", state.unit == TemperatureUnit.C)
+      }
+    cursor =
+      drawChip(canvas, cursor, chipTop, 40f, 24f, AuraAction.ToggleLanguage) { c, r ->
+        drawDualChip(c, r, "EN", "PT", state.language == AppLanguage.EN)
+      }
+    cursor =
+      drawChip(canvas, cursor, chipTop, 26f, 24f, AuraAction.Search) { c, r ->
+        drawSearch(c, r.centerX(), r.centerY(), 7f)
+      }
     var x = 194f
     val chipHeight = 22f
     for (saved in state.savedCities.take(6)) {
@@ -1006,9 +1164,48 @@ class AuraWeatherView(context: Context) : View(context) {
     val x1 = margin
     val x2 = x1 + col1W + gap
     val x3 = x2 + col2W + gap
-    drawLandscapeColumn(canvas, x1, top, col1W, colH, gap, DashboardSection.CLOCK to 0.48f, DashboardSection.CURRENT to 0.52f, city, clock, ui, now)
-    drawLandscapeColumn(canvas, x2, top, col2W, colH, gap, DashboardSection.HOURLY to 0.54f, DashboardSection.METRICS to 0.46f, city, clock, ui, now)
-    drawLandscapeColumn(canvas, x3, top, col3W, colH, gap, DashboardSection.OUTLOOK to 0.55f, DashboardSection.RADAR to 0.45f, city, clock, ui, now)
+    drawLandscapeColumn(
+      canvas,
+      x1,
+      top,
+      col1W,
+      colH,
+      gap,
+      DashboardSection.CLOCK to 0.48f,
+      DashboardSection.CURRENT to 0.52f,
+      city,
+      clock,
+      ui,
+      now,
+    )
+    drawLandscapeColumn(
+      canvas,
+      x2,
+      top,
+      col2W,
+      colH,
+      gap,
+      DashboardSection.HOURLY to 0.54f,
+      DashboardSection.METRICS to 0.46f,
+      city,
+      clock,
+      ui,
+      now,
+    )
+    drawLandscapeColumn(
+      canvas,
+      x3,
+      top,
+      col3W,
+      colH,
+      gap,
+      DashboardSection.OUTLOOK to 0.55f,
+      DashboardSection.RADAR to 0.45f,
+      city,
+      clock,
+      ui,
+      now,
+    )
   }
 
   private fun drawLandscapeColumn(
@@ -1057,13 +1254,23 @@ class AuraWeatherView(context: Context) : View(context) {
     }
   }
 
-  private fun drawCompactTitle(canvas: Canvas, title: String, x: Float, y: Float) {
+  private fun drawCompactTitle(
+    canvas: Canvas,
+    title: String,
+    x: Float,
+    y: Float,
+  ) {
     setText(8f, TITLE, bold = true, spacing = 0.07f)
     canvas.drawText(title.uppercase(Locale.ROOT), x, y, text)
     text.letterSpacing = 0f
   }
 
-  private fun drawClockCompact(canvas: Canvas, rect: RectF, clock: com.gestaobem.aura.FormattedClock, ui: UiStrings) {
+  private fun drawClockCompact(
+    canvas: Canvas,
+    rect: RectF,
+    clock: com.gestaobem.aura.FormattedClock,
+    ui: UiStrings,
+  ) {
     drawCard(canvas, rect, 14f)
     val cx = rect.centerX()
     val r = minOf(rect.width() * 0.30f, rect.height() * 0.34f)
@@ -1084,8 +1291,11 @@ class AuraWeatherView(context: Context) : View(context) {
       stroke.strokeWidth = if (major) 1.1f else 0.7f
       stroke.color = if (major) Color.argb(170, 203, 213, 225) else Color.argb(60, 148, 163, 184)
       canvas.drawLine(
-        cx + cos(angle).toFloat() * inner, cy + sin(angle).toFloat() * inner,
-        cx + cos(angle).toFloat() * outer, cy + sin(angle).toFloat() * outer, stroke,
+        cx + cos(angle).toFloat() * inner,
+        cy + sin(angle).toFloat() * inner,
+        cx + cos(angle).toFloat() * outer,
+        cy + sin(angle).toFloat() * outer,
+        stroke,
       )
     }
     stroke.strokeWidth = 2.4f
@@ -1120,13 +1330,27 @@ class AuraWeatherView(context: Context) : View(context) {
     text.letterSpacing = 0f
   }
 
-  private fun drawCurrentCompact(canvas: Canvas, rect: RectF, city: CityWeather, ui: UiStrings) {
+  private fun drawCurrentCompact(
+    canvas: Canvas,
+    rect: RectF,
+    city: CityWeather,
+    ui: UiStrings,
+  ) {
     drawCard(canvas, rect, 14f)
     val current = city.current
     val w = rect.width()
     val h = rect.height()
     val iconSize = minOf(w * 0.42f, h * 0.44f)
-    WeatherArt.drawCondition(canvas, current.condition, rect.centerX(), rect.top + h * 0.27f, iconSize, 1f, fill, stroke)
+    WeatherArt.drawCondition(
+      canvas,
+      current.condition,
+      rect.centerX(),
+      rect.top + h * 0.27f,
+      iconSize,
+      1f,
+      fill,
+      stroke,
+    )
     val tempText = formatTemp(current.tempC, state.unit)
     val tempSize = minOf(28f, h * 0.21f)
     val tempY = rect.top + h * 0.70f
@@ -1152,7 +1376,12 @@ class AuraWeatherView(context: Context) : View(context) {
     canvas.drawText(ellipsize(summary, w - 22f), rect.left + 12f, rect.top + h * 0.94f, text)
   }
 
-  private fun drawHourlyCompact(canvas: Canvas, rect: RectF, city: CityWeather, ui: UiStrings) {
+  private fun drawHourlyCompact(
+    canvas: Canvas,
+    rect: RectF,
+    city: CityWeather,
+    ui: UiStrings,
+  ) {
     drawCard(canvas, rect, 14f)
     drawCompactTitle(canvas, ui.hourlyTitle, rect.left + 10f, rect.top + 15f)
     val page = paginateHourly(city.hourly, state.hourlyStart, 6)
@@ -1172,7 +1401,16 @@ class AuraWeatherView(context: Context) : View(context) {
       setText(minOf(14f, h * 0.095f), INK, bold = true)
       canvas.drawText(formatTemp(point.tempC, state.unit), cx, rect.top + h * 0.43f, text)
       text.textAlign = Paint.Align.LEFT
-      WeatherArt.drawCondition(canvas, point.condition, cx, rect.top + h * 0.60f, minOf(24f, h * 0.16f), 1f, fill, stroke)
+      WeatherArt.drawCondition(
+        canvas,
+        point.condition,
+        cx,
+        rect.top + h * 0.60f,
+        minOf(24f, h * 0.16f),
+        1f,
+        fill,
+        stroke,
+      )
       text.textAlign = Paint.Align.CENTER
       setText(7.5f, CYAN, bold = true)
       val precipY = rect.top + h * 0.88f
@@ -1184,7 +1422,12 @@ class AuraWeatherView(context: Context) : View(context) {
     }
   }
 
-  private fun drawMetricsCompact(canvas: Canvas, rect: RectF, city: CityWeather, ui: UiStrings) {
+  private fun drawMetricsCompact(
+    canvas: Canvas,
+    rect: RectF,
+    city: CityWeather,
+    ui: UiStrings,
+  ) {
     drawCard(canvas, rect, 14f)
     drawCompactTitle(canvas, ui.metricsTitle, rect.left + 10f, rect.top + 15f)
     val current = city.current
@@ -1199,15 +1442,57 @@ class AuraWeatherView(context: Context) : View(context) {
     val windSpeed = convertWindSpeed(current.windKmh, state.unit)
     val aqi = getAqiStatus(current.airQuality)
     val uv = getUvStatus(current.uvIndex)
-    drawCompactMetricTile(canvas, RectF(innerX, top0, innerX + topW, top0 + half), ui.humidity, "${current.humidity}%", "", CYAN)
-    drawCompactMetricTile(canvas, RectF(innerX + topW + gap, top0, innerX + innerW, top0 + half), ui.wind, "${windSpeed.value} ${windSpeed.label}", current.windDirection, BLUE)
+    drawCompactMetricTile(
+      canvas,
+      RectF(innerX, top0, innerX + topW, top0 + half),
+      ui.humidity,
+      "${current.humidity}%",
+      "",
+      CYAN,
+    )
+    drawCompactMetricTile(
+      canvas,
+      RectF(innerX + topW + gap, top0, innerX + innerW, top0 + half),
+      ui.wind,
+      "${windSpeed.value} ${windSpeed.label}",
+      current.windDirection,
+      BLUE,
+    )
     val row2Top = top0 + half + gap
-    drawCompactMetricTile(canvas, RectF(innerX, row2Top, innerX + smallW, bottom), ui.precipitation, "${current.precipChance}%", "", CYAN)
-    drawCompactMetricTile(canvas, RectF(innerX + smallW + gap, row2Top, innerX + smallW * 2f + gap, bottom), ui.airQuality, "${current.airQuality}", "· ${ui.aqiLabel(aqi.tone)}", GOOD)
-    drawCompactMetricTile(canvas, RectF(innerX + (smallW + gap) * 2f, row2Top, innerX + innerW, bottom), ui.uv, "${current.uvIndex}", "· ${ui.uvLabel(uv.tone)}", WARN)
+    drawCompactMetricTile(
+      canvas,
+      RectF(innerX, row2Top, innerX + smallW, bottom),
+      ui.precipitation,
+      "${current.precipChance}%",
+      "",
+      CYAN,
+    )
+    drawCompactMetricTile(
+      canvas,
+      RectF(innerX + smallW + gap, row2Top, innerX + smallW * 2f + gap, bottom),
+      ui.airQuality,
+      "${current.airQuality}",
+      "· ${ui.aqiLabel(aqi.tone)}",
+      GOOD,
+    )
+    drawCompactMetricTile(
+      canvas,
+      RectF(innerX + (smallW + gap) * 2f, row2Top, innerX + innerW, bottom),
+      ui.uv,
+      "${current.uvIndex}",
+      "· ${ui.uvLabel(uv.tone)}",
+      WARN,
+    )
   }
 
-  private fun drawCompactMetricTile(canvas: Canvas, rect: RectF, label: String, value: String, sub: String, accent: Int) {
+  private fun drawCompactMetricTile(
+    canvas: Canvas,
+    rect: RectF,
+    label: String,
+    value: String,
+    sub: String,
+    accent: Int,
+  ) {
     fill.style = Paint.Style.FILL
     fill.color = Color.argb(16, 255, 255, 255)
     canvas.drawRoundRect(rect, 9f, 9f, fill)
@@ -1219,7 +1504,12 @@ class AuraWeatherView(context: Context) : View(context) {
     fill.style = Paint.Style.FILL
     canvas.drawCircle(rect.left + 7f, rect.top + 8.5f, 1.8f, fill)
     setText(6.4f, MUTED, bold = true, spacing = 0.04f)
-    canvas.drawText(ellipsize(label.uppercase(Locale.ROOT), rect.width() - 18f), rect.left + 11f, rect.top + 10.5f, text)
+    canvas.drawText(
+      ellipsize(label.uppercase(Locale.ROOT), rect.width() - 18f),
+      rect.left + 11f,
+      rect.top + 10.5f,
+      text,
+    )
     text.letterSpacing = 0f
     val valueSize = if (rect.width() > 120f) 15.5f else 13f
     setText(valueSize, INK, bold = true)
@@ -1237,7 +1527,12 @@ class AuraWeatherView(context: Context) : View(context) {
     }
   }
 
-  private fun drawOutlookCompact(canvas: Canvas, rect: RectF, city: CityWeather, ui: UiStrings) {
+  private fun drawOutlookCompact(
+    canvas: Canvas,
+    rect: RectF,
+    city: CityWeather,
+    ui: UiStrings,
+  ) {
     drawCard(canvas, rect, 14f)
     drawCompactTitle(canvas, ui.outlookTitle, rect.left + 10f, rect.top + 15f)
     val days = city.daily.take(7)
@@ -1259,8 +1554,22 @@ class AuraWeatherView(context: Context) : View(context) {
         canvas.drawLine(rect.left + 10f, rowTop, rect.right - 10f, rowTop, stroke)
       }
       setText(rowFont, INK, bold = true)
-      canvas.drawText(ellipsize(translateDayLabel(day.dayLabel, state.language), rect.width() * 0.31f), rect.left + 10f, baseline, text)
-      WeatherArt.drawCondition(canvas, day.condition, iconX, rowTop + rowH * 0.5f, minOf(13f, rowH * 0.78f), 1f, fill, stroke)
+      canvas.drawText(
+        ellipsize(translateDayLabel(day.dayLabel, state.language), rect.width() * 0.31f),
+        rect.left + 10f,
+        baseline,
+        text,
+      )
+      WeatherArt.drawCondition(
+        canvas,
+        day.condition,
+        iconX,
+        rowTop + rowH * 0.5f,
+        minOf(13f, rowH * 0.78f),
+        1f,
+        fill,
+        stroke,
+      )
       setText(rowFont, INK, bold = true)
       canvas.drawText("${formatTemp(day.highC, state.unit)}/${formatTemp(day.lowC, state.unit)}", tempX, baseline, text)
       setText(rowFont, MUTED)
@@ -1268,14 +1577,21 @@ class AuraWeatherView(context: Context) : View(context) {
     }
   }
 
-  private fun drawRadarCompact(canvas: Canvas, rect: RectF, city: CityWeather, ui: UiStrings, now: Long) {
+  private fun drawRadarCompact(
+    canvas: Canvas,
+    rect: RectF,
+    city: CityWeather,
+    ui: UiStrings,
+    now: Long,
+  ) {
     drawCard(canvas, rect, 14f)
     drawCompactTitle(canvas, ui.radarTitle, rect.left + 10f, rect.top + 15f)
-    val layers = listOf(
-      RadarLayer.PRECIPITATION to ui.radarRain,
-      RadarLayer.WIND to ui.radarWind,
-      RadarLayer.TEMPERATURE to ui.radarTemp,
-    )
+    val layers =
+      listOf(
+        RadarLayer.PRECIPITATION to ui.radarRain,
+        RadarLayer.WIND to ui.radarWind,
+        RadarLayer.TEMPERATURE to ui.radarTemp,
+      )
     var pillRight = rect.right - 8f
     for ((layer, name) in layers.reversed()) {
       setText(7.2f, if (layer == state.radarLayer) INK else MUTED, bold = layer == state.radarLayer)
@@ -1297,7 +1613,13 @@ class AuraWeatherView(context: Context) : View(context) {
     val coords = String.format(Locale.US, "%.2f°, %.2f°", city.latitude, city.longitude)
     setText(7f, MUTED, bold = true, mono = true)
     val coordsW = text.measureText(coords) + 10f
-    val coordsRect = RectF(radarRect.left + 6f, radarRect.bottom - 20f, radarRect.left + 6f + coordsW, radarRect.bottom - 6f)
+    val coordsRect =
+      RectF(
+        radarRect.left + 6f,
+        radarRect.bottom - 20f,
+        radarRect.left + 6f + coordsW,
+        radarRect.bottom - 6f,
+      )
     fill.style = Paint.Style.FILL
     fill.color = Color.argb(200, 7, 14, 30)
     canvas.drawRoundRect(coordsRect, 5f, 5f, fill)

@@ -1,7 +1,6 @@
 package com.gestaobem.aura
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class WeatherLogicTest {
@@ -115,46 +114,48 @@ class WeatherLogicTest {
     assertEquals("SE", degreesToCompass(135))
     assertEquals("NW", degreesToCompass(315))
 
-    val city = CitySearchResult(
-      id = "berlin-de",
-      name = "Berlin",
-      countryCode = "DE",
-      admin1 = null,
-      latitude = 52.52,
-      longitude = 13.4,
-    )
-    val payload = parseOpenMeteoPayload(
-      org.json.JSONObject(
-        """
-        {
-          "utc_offset_seconds": 3600,
-          "current": {
-            "temperature_2m": 9.4,
-            "apparent_temperature": 7.1,
-            "relative_humidity_2m": 75,
-            "precipitation_probability": 40,
-            "weather_code": 2,
-            "wind_speed_10m": 15.2,
-            "wind_direction_10m": 270,
-            "is_day": 1,
-            "uv_index": 2
-          },
-          "hourly": {
-            "time": ["2026-12-13T12:00", "2026-12-13T13:00"],
-            "temperature_2m": [9, 10],
-            "precipitation_probability": [40, 30],
-            "weather_code": [2, 1]
-          },
-          "daily": {
-            "time": ["2026-12-13", "2026-12-14"],
-            "weather_code": [2, 61],
-            "temperature_2m_max": [10, 8],
-            "temperature_2m_min": [4, 2]
+    val city =
+      CitySearchResult(
+        id = "berlin-de",
+        name = "Berlin",
+        countryCode = "DE",
+        admin1 = null,
+        latitude = 52.52,
+        longitude = 13.4,
+      )
+    val payload =
+      parseOpenMeteoPayload(
+        org.json.JSONObject(
+          """
+          {
+            "utc_offset_seconds": 3600,
+            "current": {
+              "temperature_2m": 9.4,
+              "apparent_temperature": 7.1,
+              "relative_humidity_2m": 75,
+              "precipitation_probability": 40,
+              "weather_code": 2,
+              "wind_speed_10m": 15.2,
+              "wind_direction_10m": 270,
+              "is_day": 1,
+              "uv_index": 2
+            },
+            "hourly": {
+              "time": ["2026-12-13T12:00", "2026-12-13T13:00"],
+              "temperature_2m": [9, 10],
+              "precipitation_probability": [40, 30],
+              "weather_code": [2, 1]
+            },
+            "daily": {
+              "time": ["2026-12-13", "2026-12-14"],
+              "weather_code": [2, 61],
+              "temperature_2m_max": [10, 8],
+              "temperature_2m_min": [4, 2]
+            }
           }
-        }
-        """.trimIndent(),
-      ),
-    )
+          """.trimIndent(),
+        ),
+      )
     val normalized = normalizeOpenMeteoResponse(city, payload)
 
     assertEquals("Berlin", normalized.name)
@@ -167,15 +168,17 @@ class WeatherLogicTest {
 
   @Test
   fun rainCodesWithoutMeasurablePrecipitationDescribeTheSkyNotRain() {
-    val city = CitySearchResult(
-      id = "test-br",
-      name = "Test",
-      countryCode = "BR",
-      admin1 = null,
-      latitude = 0.0,
-      longitude = 0.0,
-    )
-    val baseJson = """
+    val city =
+      CitySearchResult(
+        id = "test-br",
+        name = "Test",
+        countryCode = "BR",
+        admin1 = null,
+        latitude = 0.0,
+        longitude = 0.0,
+      )
+    val baseJson =
+      """
       {
         "utc_offset_seconds": 0,
         "current": {
@@ -204,20 +207,28 @@ class WeatherLogicTest {
           "temperature_2m_min": [19]
         }
       }
-    """.trimIndent()
+      """.trimIndent()
     val dry = normalizeOpenMeteoResponse(city, parseOpenMeteoPayload(org.json.JSONObject(baseJson)))
     assertEquals(WeatherCondition.CLOUDY, dry.current.condition)
     assertEquals("Overcast", dry.current.conditionText)
 
     val rainingJson = baseJson.replace("\"precipitation\": 0.03", "\"precipitation\": 0.5")
-    val raining = normalizeOpenMeteoResponse(
-      city,
-      parseOpenMeteoPayload(org.json.JSONObject(rainingJson)),
-    )
+    val raining =
+      normalizeOpenMeteoResponse(
+        city,
+        parseOpenMeteoPayload(org.json.JSONObject(rainingJson)),
+      )
     assertEquals(WeatherCondition.DRIZZLE, raining.current.condition)
   }
 
-  private fun utcMillis(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int): Long {
+  private fun utcMillis(
+    year: Int,
+    month: Int,
+    day: Int,
+    hour: Int,
+    minute: Int,
+    second: Int,
+  ): Long {
     val calendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
     calendar.clear()
     calendar.set(year, month - 1, day, hour, minute, second)

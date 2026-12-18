@@ -16,9 +16,10 @@ class DashboardTest {
 
   @Test
   fun layoutKeepsValidOrderAppendsMissingSectionsAndDropsDuplicates() {
-    val layout = parseDashboardLayout(
-      """{"order":["radar","clock","radar","bogus"]}""",
-    )
+    val layout =
+      parseDashboardLayout(
+        """{"order":["radar","clock","radar","bogus"]}""",
+      )
     assertEquals(
       listOf(
         DashboardSection.RADAR,
@@ -35,9 +36,10 @@ class DashboardTest {
 
   @Test
   fun layoutAcceptsSizesOneToThreeAndFallsBackForInvalidValues() {
-    val layout = parseDashboardLayout(
-      """{"sizes":{"clock":3,"radar":2,"hourly":9,"metrics":"x"}}""",
-    )
+    val layout =
+      parseDashboardLayout(
+        """{"sizes":{"clock":3,"radar":2,"hourly":9,"metrics":"x"}}""",
+      )
     assertEquals(3, layout.sizes[DashboardSection.CLOCK])
     assertEquals(2, layout.sizes[DashboardSection.RADAR])
     assertEquals(1, layout.sizes[DashboardSection.HOURLY])
@@ -79,20 +81,21 @@ class DashboardTest {
 
   @Test
   fun storedSelectionParsesCityAndNeighborhood() {
-    val parsed = parseStoredSelection(
-      """
-      {
-        "id": "sao-paulo-bairro-mooca",
-        "name": "Mooca",
-        "countryCode": "BR",
-        "admin1": "São Paulo",
-        "latitude": -23.56135,
-        "longitude": -46.59641,
-        "timezoneOffsetMinutes": -180,
-        "kind": "bairro"
-      }
-      """.trimIndent(),
-    )
+    val parsed =
+      parseStoredSelection(
+        """
+        {
+          "id": "sao-paulo-bairro-mooca",
+          "name": "Mooca",
+          "countryCode": "BR",
+          "admin1": "São Paulo",
+          "latitude": -23.56135,
+          "longitude": -46.59641,
+          "timezoneOffsetMinutes": -180,
+          "kind": "bairro"
+        }
+        """.trimIndent(),
+      )
     assertNotNull(parsed)
     assertEquals("sao-paulo-bairro-mooca", parsed!!.id)
     assertEquals("Mooca", parsed.name)
@@ -112,9 +115,10 @@ class DashboardTest {
     assertNull(
       parseStoredSelection("""{"name":"Mooca","countryCode":"BR","latitude":"x","longitude":-46.6}"""),
     )
-    val filled = parseStoredSelection(
-      """{"name":"Pinheiros","countryCode":"BR","latitude":-23.56,"longitude":-46.69}""",
-    )
+    val filled =
+      parseStoredSelection(
+        """{"name":"Pinheiros","countryCode":"BR","latitude":-23.56,"longitude":-46.69}""",
+      )
     assertNotNull(filled)
     assertEquals("geo--23.5600--46.6900", filled!!.id)
     assertNull(filled.admin1)
@@ -152,25 +156,26 @@ class DashboardTest {
 
   @Test
   fun reverseGeocodePrefersNeighborhoodDistrictName() {
-    val data = org.json.JSONObject(
-      """
-      {
-        "city": "Região Metropolitana de São Paulo",
-        "locality": "São Paulo",
-        "principalSubdivision": "São Paulo",
-        "countryCode": "BR",
-        "localityInfo": {
-          "administrative": [
-            {"order": 2, "name": "Brasil", "description": "país na América do Sul"},
-            {"order": 5, "name": "Região Sudeste do Brasil", "description": "Região do Brasil"},
-            {"order": 6, "name": "São Paulo", "description": "unidade federativa do Brasil"},
-            {"order": 11, "name": "São Paulo", "description": "cidade mais populosa do Brasil"},
-            {"order": 12, "name": "Mooca", "description": "distrito da cidade de São Paulo"}
-          ]
+    val data =
+      org.json.JSONObject(
+        """
+        {
+          "city": "Região Metropolitana de São Paulo",
+          "locality": "São Paulo",
+          "principalSubdivision": "São Paulo",
+          "countryCode": "BR",
+          "localityInfo": {
+            "administrative": [
+              {"order": 2, "name": "Brasil", "description": "país na América do Sul"},
+              {"order": 5, "name": "Região Sudeste do Brasil", "description": "Região do Brasil"},
+              {"order": 6, "name": "São Paulo", "description": "unidade federativa do Brasil"},
+              {"order": 11, "name": "São Paulo", "description": "cidade mais populosa do Brasil"},
+              {"order": 12, "name": "Mooca", "description": "distrito da cidade de São Paulo"}
+            ]
+          }
         }
-      }
-      """.trimIndent(),
-    )
+        """.trimIndent(),
+      )
     assertEquals(
       ReverseGeocodeResult("Mooca", "São Paulo", "BR"),
       parseReverseGeocode(data),
@@ -179,9 +184,10 @@ class DashboardTest {
 
   @Test
   fun reverseGeocodeFallsBackToCityLocality() {
-    val data = org.json.JSONObject(
-      """{"locality":"Lisboa","principalSubdivision":"Lisboa","countryCode":"PT"}""",
-    )
+    val data =
+      org.json.JSONObject(
+        """{"locality":"Lisboa","principalSubdivision":"Lisboa","countryCode":"PT"}""",
+      )
     assertEquals(
       ReverseGeocodeResult("Lisboa", "Lisboa", "PT"),
       parseReverseGeocode(data),

@@ -11,14 +11,16 @@ data class AuraState(
   val layout: DashboardLayout = DEFAULT_LAYOUT,
   val savedCities: List<CityWeather> = PRESET_CITIES.take(4),
 ) {
-  fun toggleUnit(): AuraState =
-    copy(unit = if (unit == TemperatureUnit.C) TemperatureUnit.F else TemperatureUnit.C)
+  fun toggleUnit(): AuraState = copy(unit = if (unit == TemperatureUnit.C) TemperatureUnit.F else TemperatureUnit.C)
 
   fun toggleLanguage(): AuraState = copy(language = language.toggled())
 
   fun selectCity(city: CityWeather): AuraState = copy(city = city, hourlyStart = 0)
 
-  fun shiftHourly(delta: Int, visibleCount: Int = 6): AuraState {
+  fun shiftHourly(
+    delta: Int,
+    visibleCount: Int = 6,
+  ): AuraState {
     val page = paginateHourly(city.hourly, hourlyStart + delta, visibleCount)
     return copy(hourlyStart = page.clampedStart)
   }

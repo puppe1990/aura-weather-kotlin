@@ -13,9 +13,9 @@ import com.gestaobem.aura.parseGeocodingResponse
 import com.gestaobem.aura.parseOpenMeteoPayload
 import com.gestaobem.aura.parseReverseGeocode
 import com.gestaobem.aura.reverseGeocodeUrl
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import org.json.JSONObject
 
 class WeatherRepository {
   fun fetchCityWeather(selection: CitySearchResult): CityWeather {
@@ -28,7 +28,10 @@ class WeatherRepository {
     return parseGeocodingResponse(json)
   }
 
-  fun reverseGeocode(latitude: Double, longitude: Double): ReverseGeocodeResult? {
+  fun reverseGeocode(
+    latitude: Double,
+    longitude: Double,
+  ): ReverseGeocodeResult? {
     val json = fetchJson(reverseGeocodeUrl(latitude, longitude)) ?: return null
     return parseReverseGeocode(json)
   }
@@ -39,16 +42,20 @@ class WeatherRepository {
     return normalizeOpenMeteoResponse(selection, parseOpenMeteoPayload(payloadJson), aqi)
   }
 
-  private fun fetchJson(url: String, timeoutMs: Int = 4500): JSONObject? {
+  private fun fetchJson(
+    url: String,
+    timeoutMs: Int = 4500,
+  ): JSONObject? {
     var connection: HttpURLConnection? = null
     return try {
-      connection = (URL(url).openConnection() as HttpURLConnection).apply {
-        requestMethod = "GET"
-        connectTimeout = timeoutMs
-        readTimeout = timeoutMs
-        useCaches = false
-        setRequestProperty("Accept", "application/json")
-      }
+      connection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+          requestMethod = "GET"
+          connectTimeout = timeoutMs
+          readTimeout = timeoutMs
+          useCaches = false
+          setRequestProperty("Accept", "application/json")
+        }
       if (connection.responseCode !in 200..299) return null
       val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
       JSONObject(body)

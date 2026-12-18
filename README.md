@@ -37,6 +37,15 @@ adb -s <serial> shell am start -n com.gestaobem.auraweather/.MainActivity
 Não precisa Android Studio/Gradle: `scripts/ensure-tools.sh` baixa `.tools/android-34.jar` + JUnit + org.json, e o
 build usa `kotlinc`, `aapt2`, `d8` e `apksigner` (disponíveis no Termux; `openjdk-17`/`kotlin`/`aapt2`/`d8`/`apksigner`).
 
+## Qualidade, CI e pre-commit
+
+- `npm run format:check` — Prettier (Markdown, JSON, YAML; Kotlin/XML/shell ficam fora via `.prettierignore`).
+- `npm run lint` — ktlint 1.5 (`ktlint-cli-all.jar` baixado em `.tools/`, regras + 2 espaços do `.editorconfig`).
+- `npm test` — compila o núcleo e roda os 33 testes JUnit.
+- `npm run ci` — format:check + lint + test.
+- Pre-commit (Husky): `.husky/pre-commit` roda lint, format:check e tests; `npm install` instala o hook.
+- GitHub Actions (`.github/workflows/ci.yml`): Node 22 + Java 17 + Kotlin 2.5.0, `npm ci` e o mesmo gate em push/PR para `main`.
+
 ## Estrutura
 
 ```

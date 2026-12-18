@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:max-line-length")
+
 package com.gestaobem.aura
 
 // Dados preset portados do aura-weather (src/data/cities.ts e saoPauloNeighborhoods.ts).

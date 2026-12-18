@@ -3,13 +3,16 @@ package com.gestaobem.aura
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class DashboardSection(val wire: String) {
+enum class DashboardSection(
+  val wire: String,
+) {
   CLOCK("clock"),
   CURRENT("current"),
   HOURLY("hourly"),
   METRICS("metrics"),
   OUTLOOK("outlook"),
-  RADAR("radar");
+  RADAR("radar"),
+  ;
 
   companion object {
     fun fromWire(value: String): DashboardSection? = entries.firstOrNull { it.wire == value }
@@ -23,13 +26,19 @@ data class DashboardLayout(
   val sizes: Map<DashboardSection, Int>,
 )
 
-val DEFAULT_LAYOUT: DashboardLayout = DashboardLayout(
-  order = DASHBOARD_SECTIONS.toList(),
-  sizes = DASHBOARD_SECTIONS.associateWith { 1 },
-)
+val DEFAULT_LAYOUT: DashboardLayout =
+  DashboardLayout(
+    order = DASHBOARD_SECTIONS.toList(),
+    sizes = DASHBOARD_SECTIONS.associateWith { 1 },
+  )
 
 fun parseDashboardLayout(raw: String?): DashboardLayout {
-  if (raw.isNullOrEmpty()) return DEFAULT_LAYOUT.copy(order = DEFAULT_LAYOUT.order.toList(), sizes = DEFAULT_LAYOUT.sizes.toMap())
+  if (raw.isNullOrEmpty()) {
+    return DEFAULT_LAYOUT.copy(
+      order = DEFAULT_LAYOUT.order.toList(),
+      sizes = DEFAULT_LAYOUT.sizes.toMap(),
+    )
+  }
   return try {
     val parsed = JSONObject(raw)
     val order = parseSectionOrder(parsed.optJSONArray("order"))
@@ -69,11 +78,12 @@ private fun sectionSize(value: Any?): Int? {
   return if (asInt == 1.0 || asInt == 2.0 || asInt == 3.0) asInt.toInt() else null
 }
 
-fun nextSectionSize(size: Int): Int = when (size) {
-  1 -> 2
-  2 -> 3
-  else -> 1
-}
+fun nextSectionSize(size: Int): Int =
+  when (size) {
+    1 -> 2
+    2 -> 3
+    else -> 1
+  }
 
 fun parseHiddenSections(raw: String?): List<DashboardSection> {
   if (raw.isNullOrEmpty()) return emptyList()

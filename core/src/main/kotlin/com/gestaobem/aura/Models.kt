@@ -2,26 +2,31 @@ package com.gestaobem.aura
 
 enum class TemperatureUnit {
   C,
-  F;
+  F,
+  ;
 
   companion object {
     fun parse(raw: String?): TemperatureUnit = if (raw == "F") F else C
   }
 }
 
-enum class AppLanguage(val wire: String) {
+enum class AppLanguage(
+  val wire: String,
+) {
   EN("en"),
-  PT_BR("pt-BR");
+  PT_BR("pt-BR"),
+  ;
 
   fun toggled(): AppLanguage = if (this == EN) PT_BR else EN
 
   companion object {
-    fun parse(raw: String?): AppLanguage =
-      if (raw != null && raw.startsWith("pt", ignoreCase = true)) PT_BR else EN
+    fun parse(raw: String?): AppLanguage = if (raw != null && raw.startsWith("pt", ignoreCase = true)) PT_BR else EN
   }
 }
 
-enum class WeatherCondition(val wire: String) {
+enum class WeatherCondition(
+  val wire: String,
+) {
   LIGHT_RAIN_NIGHT("light-rain-night"),
   CLEAR_NIGHT("clear-night"),
   PARTLY_CLOUDY_NIGHT("partly-cloudy-night"),
@@ -32,28 +37,33 @@ enum class WeatherCondition(val wire: String) {
   DRIZZLE("drizzle"),
   SCATTERED_SHOWERS("scattered-showers"),
   THUNDERSTORMS("thunderstorms"),
-  CLOUDY("cloudy");
+  CLOUDY("cloudy"),
+  ;
 
   companion object {
-    fun fromWire(value: String): WeatherCondition =
-      entries.firstOrNull { it.wire == value } ?: CLOUDY
+    fun fromWire(value: String): WeatherCondition = entries.firstOrNull { it.wire == value } ?: CLOUDY
   }
 }
 
-enum class RadarLayer(val wire: String) {
+enum class RadarLayer(
+  val wire: String,
+) {
   PRECIPITATION("precipitation"),
   WIND("wind"),
-  TEMPERATURE("temperature");
+  TEMPERATURE("temperature"),
+  ;
 
   fun next(): RadarLayer = entries[(ordinal + 1) % entries.size]
 
   companion object {
-    fun fromWire(value: String): RadarLayer =
-      entries.firstOrNull { it.wire == value } ?: PRECIPITATION
+    fun fromWire(value: String): RadarLayer = entries.firstOrNull { it.wire == value } ?: PRECIPITATION
   }
 }
 
-data class WindSpeed(val value: Int, val label: String)
+data class WindSpeed(
+  val value: Int,
+  val label: String,
+)
 
 data class HourlyPoint(
   val timeLabel: String,
@@ -133,7 +143,11 @@ data class CitySearchResult(
   val kind: String? = null,
 )
 
-data class Neighborhood(val name: String, val latitude: Double, val longitude: Double)
+data class Neighborhood(
+  val name: String,
+  val latitude: Double,
+  val longitude: Double,
+)
 
 data class FormattedClock(
   val time: String,
@@ -145,13 +159,26 @@ data class FormattedClock(
   val progress: Double,
 )
 
-data class AqiStatus(val label: String, val tone: String)
+data class AqiStatus(
+  val label: String,
+  val tone: String,
+)
 
-data class UvStatus(val label: String, val tone: String)
+data class UvStatus(
+  val label: String,
+  val tone: String,
+)
 
-data class ConditionMapping(val condition: WeatherCondition, val text: String)
+data class ConditionMapping(
+  val condition: WeatherCondition,
+  val text: String,
+)
 
-data class ReverseGeocodeResult(val name: String, val admin1: String? = null, val countryCode: String? = null)
+data class ReverseGeocodeResult(
+  val name: String,
+  val admin1: String? = null,
+  val countryCode: String? = null,
+)
 
 data class HourlyPage(
   val items: List<HourlyPoint>,

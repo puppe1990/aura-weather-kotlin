@@ -17,17 +17,18 @@ class ApiStateTest {
 
   @Test
   fun geocodingResponseParsesRemoteResultsAndMergePrefersBrazilSp() {
-    val remoteJson = JSONObject(
-      """
-      {
-        "results": [
-          {"id": 1, "name": "Springfield", "country_code": "US", "admin1": "Illinois", "latitude": 39.8, "longitude": -89.6},
-          {"id": 2, "name": "Mooca", "country_code": "BR", "admin1": "São Paulo", "latitude": -23.56, "longitude": -46.59},
-          {"id": 3, "name": "São Paulo", "country_code": "BR", "admin1": "São Paulo", "latitude": -23.55, "longitude": -46.63}
-        ]
-      }
-      """.trimIndent(),
-    )
+    val remoteJson =
+      JSONObject(
+        """
+        {
+          "results": [
+            {"id": 1, "name": "Springfield", "country_code": "US", "admin1": "Illinois", "latitude": 39.8, "longitude": -89.6},
+            {"id": 2, "name": "Mooca", "country_code": "BR", "admin1": "São Paulo", "latitude": -23.56, "longitude": -46.59},
+            {"id": 3, "name": "São Paulo", "country_code": "BR", "admin1": "São Paulo", "latitude": -23.55, "longitude": -46.63}
+          ]
+        }
+        """.trimIndent(),
+      )
     val remote = parseGeocodingResponse(remoteJson)
     assertEquals(3, remote.size)
     assertEquals("springfield-us-1", remote[0].id)
@@ -69,57 +70,59 @@ class ApiStateTest {
     assertEquals(42, parseAirQuality(JSONObject("""{"current":{"european_aqi":41.6}}""")))
     assertEquals(null, parseAirQuality(JSONObject("{}")))
 
-    val payload = parseOpenMeteoPayload(
-      JSONObject(
-        """
-        {
-          "utc_offset_seconds": -10800,
-          "current": {
-            "temperature_2m": 21.2,
-            "apparent_temperature": 20.4,
-            "relative_humidity_2m": 84,
-            "precipitation_probability": 65,
-            "precipitation": 0.2,
-            "cloud_cover": 90,
-            "weather_code": 61,
-            "wind_speed_10m": 12.4,
-            "wind_direction_10m": 135,
-            "is_day": 1,
-            "uv_index": 3.2
-          },
-          "hourly": {
-            "time": ["2026-12-14T10:00"],
-            "temperature_2m": [21],
-            "precipitation_probability": [65],
-            "weather_code": [61],
-            "wind_speed_10m": [12],
-            "relative_humidity_2m": [84],
-            "is_day": [1]
-          },
-          "daily": {
-            "time": ["2026-12-14"],
-            "weather_code": [61],
-            "temperature_2m_max": [26],
-            "temperature_2m_min": [18],
-            "sunrise": ["2026-12-14T05:16"],
-            "sunset": ["2026-12-14T18:52"]
+    val payload =
+      parseOpenMeteoPayload(
+        JSONObject(
+          """
+          {
+            "utc_offset_seconds": -10800,
+            "current": {
+              "temperature_2m": 21.2,
+              "apparent_temperature": 20.4,
+              "relative_humidity_2m": 84,
+              "precipitation_probability": 65,
+              "precipitation": 0.2,
+              "cloud_cover": 90,
+              "weather_code": 61,
+              "wind_speed_10m": 12.4,
+              "wind_direction_10m": 135,
+              "is_day": 1,
+              "uv_index": 3.2
+            },
+            "hourly": {
+              "time": ["2026-12-14T10:00"],
+              "temperature_2m": [21],
+              "precipitation_probability": [65],
+              "weather_code": [61],
+              "wind_speed_10m": [12],
+              "relative_humidity_2m": [84],
+              "is_day": [1]
+            },
+            "daily": {
+              "time": ["2026-12-14"],
+              "weather_code": [61],
+              "temperature_2m_max": [26],
+              "temperature_2m_min": [18],
+              "sunrise": ["2026-12-14T05:16"],
+              "sunset": ["2026-12-14T18:52"]
+            }
           }
-        }
-        """.trimIndent(),
-      ),
-    )
+          """.trimIndent(),
+        ),
+      )
     assertEquals(-180, payload.utcOffsetSeconds / 60)
     assertEquals(21.2, payload.current.temperature2m, 0.0)
     assertEquals(1, payload.hourly.time.size)
 
-    val city = CitySearchResult(
-      id = "sao-paulo-br",
-      name = "São Paulo",
-      countryCode = "BR",
-      admin1 = "São Paulo",
-      latitude = -23.55,
-      longitude = -46.63,
-    )
+    val city =
+      CitySearchResult(
+        id = "sao-paulo-br",
+        name = "São Paulo",
+        countryCode = "BR",
+        admin1 = "São Paulo",
+        latitude = -23.55,
+        longitude = -46.63,
+      )
     val weather = normalizeOpenMeteoResponse(city, payload, aqiValue = 42)
     assertEquals(WeatherCondition.RAINY, weather.current.condition)
     assertEquals("SE", weather.current.windDirection)
@@ -134,14 +137,15 @@ class ApiStateTest {
     val spSelection = cityToSearchResult(PRESET_CITIES[0])
     assertEquals("sao-paulo-br", fallbackWeather(spSelection).id)
 
-    val custom = CitySearchResult(
-      id = "custom-au",
-      name = "Custom",
-      countryCode = "AU",
-      admin1 = "NSW",
-      latitude = -33.87,
-      longitude = 151.2,
-    )
+    val custom =
+      CitySearchResult(
+        id = "custom-au",
+        name = "Custom",
+        countryCode = "AU",
+        admin1 = "NSW",
+        latitude = -33.87,
+        longitude = 151.2,
+      )
     val fallback = fallbackWeather(custom)
     assertEquals("Custom", fallback.name)
     assertEquals("AU", fallback.countryCode)
