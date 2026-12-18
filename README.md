@@ -12,6 +12,7 @@ Sem WebView: o dashboard é desenhado direto em `View`/`Canvas` com tema glassmo
 - Busca local (6 cidades preset + 105 bairros/distritos de São Paulo, acento-insensível) + geocoding remoto com merge priorizando BR/SP.
 - “Usar minha localização” (permissão de localização + reverse geocoding BigDataCloud).
 - Alternância °C/°F e EN/pt-BR, alertas meteorológicos, personalização (ocultar cartões, fonte Normal/Grande/Maior, reset) — tudo persistido em `SharedPreferences`.
+- Layout responsivo: no retrato os cartões rolam com cabeçalho fixo; no **horizontal** vira o grid de 3 colunas do original (relógio/atual · hora a hora/métricas · 7 dias/radar), com cabeçalho compacto, cartões compactos e o dashboard inteiro encaixado na tela sem rolagem.
 - Refresh live a cada 5 min e ao voltar ao app; fallback offline determinístico (presets ou síntese pelas coordenadas).
 
 ## TDD / Testes
