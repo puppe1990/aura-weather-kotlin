@@ -1,0 +1,20 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+"$(cd "$(dirname "$0")" && pwd)/ensure-tools.sh"
+source "$(cd "$(dirname "$0")" && pwd)/env.sh"
+mkdir -p build/core-classes build/core-test-classes
+rm -rf build/core-classes/* build/core-test-classes/*
+
+echo "== compilando núcleo =="
+kotlinc core/src/main/kotlin -classpath "$JSON_JAR" "${KOTLIN_OPTS[@]}" -d build/core-classes
+echo "== compilando testes =="
+kotlinc core/src/test/kotlin -classpath "build/core-classes:$JSON_JAR:$JUNIT_CP:$KSTD" "${KOTLIN_OPTS[@]}" -d build/core-test-classes
+
+TEST_CLASSES=()
+while IFS= read -r file; do
+  name="$(basename "$file" .kt)"
+  TEST_CLASSES+=("com.gestaobem.aura.$name")
+done < <(grep -rl '@Test' core/src/test/kotlin | sort)
+
+echo "== rodando ${#TEST_CLASSES[@]} classes de teste =="
+java -cp "build/core-classes:build/core-test-classes:$JSON_JAR:$JUNIT_CP:$KSTD" org.junit.runner.JUnitCore "${TEST_CLASSES[@]}"
